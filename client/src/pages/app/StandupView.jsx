@@ -149,8 +149,10 @@ export default function StandupView() {
   const doneIds = useMemo(() => new Set(board.columns.filter((c) => c.isDone).map((c) => c._id)), [board.columns]);
   const cols = useMemo(() => {
     if (!personId) return { done: [], doing: [], blocked: [] };
-    const mine = tasks.filter((t) => (t.assignees || []).some((a) => String(a._id) === String(personId)));
-    const finished = new Map(tasks.map((t) => [t._id, doneIds.has(t.column) || !!t.completedAt]));
+    // The board context hands over the query result; the list itself is in .data.
+    const list = Array.isArray(tasks) ? tasks : tasks?.data || [];
+    const mine = list.filter((t) => (t.assignees || []).some((a) => String(a._id) === String(personId)));
+    const finished = new Map(list.map((t) => [t._id, doneIds.has(t.column) || !!t.completedAt]));
     const isBlocked = (t) => (t.blockedBy || []).some((id) => finished.has(id) && !finished.get(id));
     const open = mine.filter((t) => !doneIds.has(t.column));
     return {
