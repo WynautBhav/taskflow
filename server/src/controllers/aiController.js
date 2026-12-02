@@ -1,6 +1,6 @@
 import { Task } from '../models/Task.js';
 import { AppError, notFound } from '../utils/AppError.js';
-import { aiConfigured, breakdownTask, standupFor } from '../services/ai.js';
+import { aiConfigured, breakdownTask, planDayFor, standupFor } from '../services/ai.js';
 import { cache } from '../services/cache.js';
 import { queues } from '../services/queue.js';
 
@@ -18,6 +18,11 @@ export async function breakdown(req, res) {
 export async function standup(req, res) {
   const { value, hit } = await cache.wrap(`board:${req.board._id}:standup`, 300, () => standupFor(req.board));
   res.set('X-Cache', hit ? 'HIT' : 'MISS').json(value);
+}
+
+// "Plan my day": the signed-in person's open tasks on this board, ordered for today. Nothing is saved.
+export async function planDay(req, res) {
+  res.json(await planDayFor(req.board, req.user._id, { note: req.body?.note || '' }));
 }
 
 // "Email me this": queued on the digest queue so a slow or failing mail provider never blocks the page.

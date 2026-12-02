@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Play, Square } from 'lucide-react';
 import clsx from 'clsx';
 import { toast } from 'sonner';
 import { useBoardCtx } from '../../components/board/BoardLayout';
 import { StandupDigest } from '../../components/board/StandupDigest';
+import { PlanDay, SpeakUpdate } from '../../components/board/StandupVoice';
 import { Avatar } from '../../components/ui/Avatar';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/States';
@@ -31,6 +32,8 @@ function useStandup(boardId) {
   const [state, setState] = useState(null);
   const [ended, setEnded] = useState(false);
   const [ready, setReady] = useState(false);
+  // What people said on their turn. Kept after the standup ends so the recap can still show it.
+  const [notes, setNotes] = useState({});
 
   useEffect(() => {
     let socket;
@@ -41,9 +44,10 @@ function useStandup(boardId) {
         if (s) setEnded(false);
         return s || null;
       });
+      if (s) setNotes(s.notes || {});
     };
     // Join the room first (idempotent): on a refresh this effect can run before the board layout's join.
-    const fetchState = () => socket.emit('board:join', boardId, () => socket.emit('standup:get', { boardId }, (res) => { if (!cancelled) { setState(res?.state ?? null); setReady(true); } }));
+    const fetchState = () => socket.emit('board:join', boardId, () => socket.emit('standup:get', { boardId }, (res) => { if (!cancelled) { setState(res?.state ?? null); if (res?.state) setNotes(res.state.notes || {}); setReady(true); } }));
     getSocket().then((s) => {
       if (cancelled) return;
       socket = s;
@@ -63,7 +67,9 @@ function useStandup(boardId) {
   const send = useCallback((event, payload = {}) => getSocket().then((s) => s.emit(event, { boardId, ...payload }, (res) => {
     if (res && res.ok === false) toast.error(MESSAGES[res.error] || 'Standup is unavailable right now. Try again.');
   })), [boardId]);
-  return { state, ended, ready, send };
+  // The speaker's live transcript: sent often, so failures (a turn that just moved on) stay quiet.
+  const say = useCallback((text) => getSocket().then((s) => s.emit('standup:say', { boardId, text })), [boardId]);
+  return { state, ended, ready, send, say, notes };
 }
 
 function Ring({ left, total, who }) {
@@ -116,8 +122,20 @@ function Column({ title, tone, items, empty, openTask }) {
 export default function StandupView() {
   const { board, canEdit, members, byId, tasks, openTask } = useBoardCtx();
   const me = useAuth((s) => s.user);
-  const { state, ended, ready, send } = useStandup(board._id);
+  const { state, ended, ready, send, say, notes } = useStandup(board._id);
   const [now, setNow] = useState(() => Date.now());
+  const myId = String(me?._id || '');
+  const myNote = notes[myId] || '';
+
+  // My draft while it is my turn; sent to the board at most every 400 ms so followers see it live.
+  const [draft, setDraft] = useState('');
+  const sayTimer = useRef(null);
+  const onDraft = (text) => {
+    setDraft(text);
+    clearTimeout(sayTimer.current);
+    sayTimer.current = setTimeout(() => say(text), 400);
+  };
+  useEffect(() => () => clearTimeout(sayTimer.current), []);
 
   const running = !!state && state.index < state.order.length;
   useEffect(() => {
@@ -132,6 +150,12 @@ export default function StandupView() {
   const next = useCallback(() => send(onLast ? 'standup:end' : 'standup:next'), [onLast, send]);
   const personId = running ? state.order[state.index] : null;
   const person = personId ? byId[personId] : null;
+  const myTurn = !!personId && String(personId) === myId;
+  // A new turn starts from what the server already holds for that person (empty the first time).
+  useEffect(() => {
+    if (myTurn) setDraft(notes[myId] || '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [myTurn, state?.index]);
 
   useEffect(() => {
     if (!running || !isPresenter) return undefined;
@@ -147,20 +171,22 @@ export default function StandupView() {
   }, [running, isPresenter, send, next]);
 
   const doneIds = useMemo(() => new Set(board.columns.filter((c) => c.isDone).map((c) => c._id)), [board.columns]);
-  const cols = useMemo(() => {
-    if (!personId) return { done: [], doing: [], blocked: [] };
+  // One person's three lists: finished in the last day, open, and open but waiting on an unfinished blocker.
+  const columnsFor = useCallback((id, at) => {
     // The board context hands over the query result; the list itself is in .data.
     const list = Array.isArray(tasks) ? tasks : tasks?.data || [];
-    const mine = list.filter((t) => (t.assignees || []).some((a) => String(a._id) === String(personId)));
+    const mine = list.filter((t) => (t.assignees || []).some((a) => String(a._id ?? a) === String(id)));
     const finished = new Map(list.map((t) => [t._id, doneIds.has(t.column) || !!t.completedAt]));
-    const isBlocked = (t) => (t.blockedBy || []).some((id) => finished.has(id) && !finished.get(id));
+    const isBlocked = (t) => (t.blockedBy || []).some((b) => finished.has(b) && !finished.get(b));
     const open = mine.filter((t) => !doneIds.has(t.column));
     return {
-      done: mine.filter((t) => doneIds.has(t.column) && t.completedAt && now - new Date(t.completedAt).getTime() <= DAY),
+      done: mine.filter((t) => doneIds.has(t.column) && t.completedAt && at - new Date(t.completedAt).getTime() <= DAY),
       doing: open.filter((t) => !isBlocked(t)),
       blocked: open.filter(isBlocked),
     };
-  }, [tasks, personId, doneIds, now]);
+  }, [tasks, doneIds]);
+  const cols = useMemo(() => (personId ? columnsFor(personId, now) : { done: [], doing: [], blocked: [] }), [personId, columnsFor, now]);
+  const recap = useMemo(() => members.map((m) => ({ m, ...columnsFor(m._id, now) })), [members, columnsFor, now]);
 
   const start = () => send('standup:start', { order: shuffle(members.map((m) => m._id)), turnSeconds: TURN_SECONDS });
 
@@ -212,6 +238,20 @@ export default function StandupView() {
           </div>
         </div>
 
+        {myTurn ? (
+          <div className="flex flex-col gap-3 rounded-2xl bg-surface-2 p-4 shadow-card">
+            <SpeakUpdate value={draft} onChange={onDraft} />
+            <div><PlanDay boardId={board._id} note={draft} onOpenTask={openTask} /></div>
+          </div>
+        ) : (
+          notes[String(personId)] && (
+            <blockquote aria-live="polite" className="rounded-2xl bg-surface-2 p-4 shadow-card">
+              <p className="text-xs text-ink-3">{person ? firstName(person.name) : 'They'} said</p>
+              <p className="mt-1 text-[15px] [overflow-wrap:anywhere]">{notes[String(personId)]}</p>
+            </blockquote>
+          )
+        )}
+
         <div className="grid gap-3 md:grid-cols-3">
           <Column title="Done in 24h" tone="bg-good" items={cols.done} empty="Nothing finished in the last day." openTask={openTask} />
           <Column title="Doing" tone="bg-warn" items={cols.doing} empty="Nothing open." openTask={openTask} />
@@ -239,7 +279,7 @@ export default function StandupView() {
     <div className="mx-auto flex w-full max-w-3xl flex-col items-start gap-4 p-4 sm:p-8">
       <h2 className="font-display text-2xl font-medium">{finished ? 'Standup done' : 'Daily standup'}</h2>
       <p className="max-w-[56ch] text-sm text-ink-3">
-        {finished ? 'Everyone has had a turn. Here is the last 24 hours on the board.' : 'Everyone on the board follows along live. Each person gets a minute, in a shuffled order.'}
+        {finished ? 'Everyone has had a turn. Here is where each person stands.' : 'Everyone on the board follows along live. Each person gets a minute, in a shuffled order.'}
       </p>
       <div className="flex flex-wrap items-center gap-3">
         {canEdit && (
@@ -247,9 +287,44 @@ export default function StandupView() {
             <Play className="size-4" /> {finished ? 'Start again' : 'Start standup'}
           </Button>
         )}
+        <PlanDay boardId={board._id} note={myNote} onOpenTask={openTask} />
         {digest}
       </div>
       {!canEdit && <p className="text-xs text-ink-3">Only editors can start a standup.</p>}
+
+      <section aria-label="Where everyone stands" className="mt-2 flex w-full flex-col gap-3">
+        <h3 className="text-sm font-medium">{finished ? 'Recap' : 'Where everyone stands'}</h3>
+        <ul className="flex flex-col gap-3">
+          {recap.map(({ m, done, doing, blocked }) => (
+            <li key={m._id} className="rounded-xl bg-surface-2 p-3 shadow-card">
+              <div className="flex items-center gap-2.5">
+                <Avatar user={m} size={28} />
+                <span className="min-w-0 flex-1 truncate font-medium">{m.name}</span>
+                <span className="tabular text-xs text-ink-3">{done.length} done · {doing.length} doing · {blocked.length} blocked</span>
+              </div>
+              {notes[String(m._id)] && <p className="mt-2 pl-[38px] text-sm [overflow-wrap:anywhere]">“{notes[String(m._id)]}”</p>}
+              {done.length + doing.length + blocked.length === 0 ? (
+                <p className="mt-2 pl-[38px] text-[13px] text-ink-3">No tasks assigned.</p>
+              ) : (
+                <ul className="mt-1.5 flex flex-col pl-7">
+                  {[[done, 'Done', 'bg-good'], [doing, 'Doing', 'bg-warn'], [blocked, 'Blocked', 'bg-bad']].flatMap(([items, label, tone]) =>
+                    items.map((t) => (
+                      <li key={t._id}>
+                        <button type="button" onClick={() => openTask?.(t._id)} className="flex w-full items-baseline gap-2 rounded-md px-1.5 py-1.5 text-left transition-colors [@media(hover:hover)]:hover:bg-hover focus-visible:outline-2 focus-visible:outline-flame">
+                          <span className={clsx('size-2 shrink-0 self-center rounded-full', tone)} aria-hidden />
+                          <span className="sr-only">{label}:</span>
+                          <span className="tabular shrink-0 text-xs text-ink-3">{t.key}</span>
+                          <span className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">{t.title}</span>
+                        </button>
+                      </li>
+                    )),
+                  )}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

@@ -30,6 +30,8 @@ export const loginSchema = z.object({
 
 // Route params
 export const boardParams = z.object({ boardId: objectId });
+// "Plan my day": the optional standup update the plan should take into account.
+export const planBody = z.object({ note: z.string().max(1000).optional().default('') }).strict();
 export const taskParams = z.object({ boardId: objectId, taskId: objectId });
 export const attachmentParams = z.object({ boardId: objectId, taskId: objectId, attachmentId: objectId });
 export const memberParams = z.object({ boardId: objectId, userId: objectId });

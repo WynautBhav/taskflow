@@ -285,6 +285,11 @@ ai('post', '/api/ai/{boardId}/tasks/{taskId}/breakdown', 'Suggest about five che
   ok: [200, obj({ items: ARRAY(str) })],
   errors: [429, 502, 503],
 });
+ai('post', '/api/ai/{boardId}/plan', 'Plan my day: my open tasks on this board in the order to do them today. Optional note = my standup update. Nothing is saved', {
+  body: s.planBody,
+  ok: [200, obj({ ai: { type: 'boolean' }, summary: str, items: ARRAY(obj({ taskId: id, key: str, title: str, why: str, blocked: { type: 'boolean' } })) })],
+  errors: [429],
+});
 ai('get', '/api/ai/{boardId}/standup', 'Done / doing / blocked in the last 24 hours (a plain digest when no AI key is set)', {
   ok: [200, obj({ done: ARRAY(str), doing: ARRAY(str), blocked: ARRAY(str), ai: { type: 'boolean' } })],
 });

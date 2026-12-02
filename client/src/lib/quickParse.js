@@ -1,3 +1,4 @@
+import { mentionHandle } from './mentions.js';
 // Turns one line like "Fix login bug @kabir fri !high #backend" into a task.
 // Recognised tokens: @person, #label, !priority, and a due date (today, tomorrow, a whole weekday word, "next week", "in 3 days", 25/12).
 // Returns the clean title plus every recognised token with its position, so the input can colour them as you type.
@@ -59,9 +60,12 @@ export function quickParse(text, members = []) {
     const rest = text.slice(i);
     if (atWordStart) {
       let m;
-      if ((m = /^@([\p{L}.]+)/u.exec(rest))) {
+      if ((m = /^@([\p{L}\p{N}._]+)/u.exec(rest))) {
         const q = m[1].toLowerCase();
-        const person = members.find((u) => u.name.toLowerCase().split(' ')[0].startsWith(q) || u.name.toLowerCase().startsWith(q));
+        // An exact mention handle first (unique even when two people share a first name), then a name prefix.
+        const person =
+          members.find((u) => mentionHandle(u, members) === q) ||
+          members.find((u) => u.name.toLowerCase().split(' ')[0].startsWith(q) || u.name.toLowerCase().startsWith(q));
         if (person) {
           if (!assignees.includes(person._id)) assignees.push(person._id);
           tokens.push({ type: 'person', start: i, end: i + m[0].length, value: person });

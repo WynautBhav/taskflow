@@ -38,7 +38,7 @@ export function StandupDigest({ boardId, onOpenTask }) {
         onClick={() => setOpen(true)}
         className="inline-flex h-9 items-center gap-2 rounded-lg border border-line-strong bg-surface px-3 text-[14px] font-medium text-ink transition-colors hover:bg-panel"
       >
-        <Newspaper className="size-4" /> Standup
+        <Newspaper className="size-4" /> Last 24 hours
       </button>
       <Dialog open={open} onOpenChange={setOpen} title="Standup" description="The last 24 hours on this board." className="sm:w-[min(560px,calc(100vw-32px))]">
         {digest.isLoading && <SkeletonRows rows={3} />}

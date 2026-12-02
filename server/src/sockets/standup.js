@@ -7,6 +7,7 @@ export const MAX_ORDER = 50;
 export const MIN_TURN = 15;
 export const MAX_TURN = 300;
 export const DEFAULT_TURN = 60;
+export const MAX_NOTE = 1000;
 
 const fail = (error) => ({ ok: false, error });
 
@@ -20,7 +21,7 @@ export function startSession(sessions, { boardId, presenterId, order, turnSecond
   const turn = turnSeconds === undefined ? DEFAULT_TURN : turnSeconds;
   if (!Number.isInteger(turn) || turn < MIN_TURN || turn > MAX_TURN) return fail('invalid');
   if (sessions.has(boardId)) return fail('active');
-  const session = { presenterId, order: ids, index: 0, startedAt: now, turnStartedAt: now, turnSeconds: turn };
+  const session = { presenterId, order: ids, index: 0, startedAt: now, turnStartedAt: now, turnSeconds: turn, notes: {} };
   sessions.set(boardId, session);
   return { ok: true, session };
 }
@@ -44,10 +45,22 @@ export function endSession(sessions, { boardId, userId }) {
   return { ok: true };
 }
 
+// What the speaker said on their turn (a live transcript). Only the person whose turn it is may write their own note.
+export function sayInSession(sessions, { boardId, userId, text }) {
+  const s = sessions.get(boardId);
+  if (!s) return fail('none');
+  if (typeof text !== 'string' || text.length > MAX_NOTE * 2) return fail('invalid');
+  const uid = String(userId).toLowerCase();
+  if (s.order[s.index] !== uid) return fail('forbidden');
+  const clean = [...text].map((ch) => (ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127 ? ' ' : ch)).join('').replace(/\s+/g, ' ').trim().slice(0, MAX_NOTE);
+  s.notes = { ...s.notes, [uid]: clean };
+  return { ok: true, session: s };
+}
+
 export const getSession = (sessions, boardId) => sessions.get(boardId) || null;
 
 // What clients receive: a copy of the session plus the server clock, for drift-free timers.
-export const present = (session, now = Date.now()) => (session ? { ...session, order: [...session.order], now } : null);
+export const present = (session, now = Date.now()) => (session ? { ...session, order: [...session.order], notes: { ...(session.notes || {}) }, now } : null);
 
 // Wires the standup events onto one socket. `lookup(boardId, userId)` resolves to
 // { role, memberIds } from the database (or null), exactly as board:join resolves membership.
@@ -86,6 +99,14 @@ export function registerStandup({ io, socket, sessions, boardRoom, lookup }) {
     const res = endSession(sessions, { boardId, userId });
     if (res.ok) io.to(boardRoom(boardId)).emit('standup:state', null);
     reply(ack, res);
+  });
+
+  socket.on('standup:say', (msg, ack) => {
+    const { boardId, text } = msg || {};
+    if (!inRoom(boardId)) return reply(ack, fail('invalid'));
+    const res = sayInSession(sessions, { boardId, userId, text });
+    if (res.ok) io.to(boardRoom(boardId)).emit('standup:state', present(res.session));
+    reply(ack, res.ok ? { ok: true } : res);
   });
 
   socket.on('standup:get', (msg, ack) => {

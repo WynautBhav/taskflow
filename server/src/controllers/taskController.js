@@ -196,11 +196,26 @@ export async function deleteTask(req, res) {
   res.status(204).end();
 }
 
-// "@aarav" mentions a board member whose first name is Aarav (case-insensitive).
+// "@aarav" mentions the board member whose handle is aarav. A handle is the first name when nobody else on the
+// board shares it, otherwise the part of the email before "@" (same rule as client/src/lib/mentions.js).
+// A shared first name ("@vaibhav") still reaches everyone with that first name.
+const cleanHandle = (s = '') => s.toLowerCase().replace(/[^\p{L}\p{N}_]/gu, '');
+const firstKey = (name = '') => cleanHandle(name.trim().split(/\s+/)[0]);
 function findMentions(board, body) {
-  const handles = new Set([...body.matchAll(/@([\p{L}\p{N}_]+)/gu)].map((m) => m[1].toLowerCase()));
+  const handles = new Set([...body.matchAll(/@([\p{L}\p{N}_]+)/gu)].map((m) => cleanHandle(m[1])));
   if (!handles.size) return [];
-  return board.members.filter((m) => handles.has(m.user.name.split(/\s+/)[0].toLowerCase())).map((m) => idOf(m.user));
+  const users = board.members.map((m) => m.user).filter(Boolean);
+  const handleOf = (u) => {
+    const first = firstKey(u.name);
+    const shared = users.filter((o) => firstKey(o.name) === first).length > 1;
+    return shared && u.email ? cleanHandle(u.email.split('@')[0]) : first;
+  };
+  const hit = new Set();
+  for (const h of handles) {
+    const exact = users.filter((u) => handleOf(u) === h);
+    for (const u of exact.length ? exact : users.filter((u) => firstKey(u.name) === h)) hit.add(idOf(u));
+  }
+  return [...hit];
 }
 
 export async function addComment(req, res) {

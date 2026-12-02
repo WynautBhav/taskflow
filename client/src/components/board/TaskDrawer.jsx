@@ -17,6 +17,7 @@ import { Kbd } from '../ui/Kbd';
 import { Button, IconButton } from '../ui/Button';
 import { ErrorState, Skeleton } from '../ui/States';
 import { LabelChip, PriorityIcon } from './TaskBits';
+import { CommentBody, MentionTextarea } from './MentionBox';
 import { DependencyPanel } from '../deps/DependencyPanel';
 import { BreakdownPanel } from '../task/BreakdownPanel';
 import { PRIORITIES, PRIORITY, ago, firstName } from '../../lib/format';
@@ -395,7 +396,7 @@ function Body({ taskId, onClose }) {
                 <div className="min-w-0 flex-1">
                   <p className="text-sm"><span className="font-medium">{c.author?.name}</span> <span className="font-mono text-2xs text-ink-3">{ago(c.createdAt)}</span></p>
                   <p className="mt-0.5 text-sm leading-relaxed whitespace-pre-wrap text-ink-2">
-                    {c.body.split(/(@[\p{L}]+)/u).map((part, i) => (part.startsWith('@') ? <span key={i} className="rounded-xs bg-info-soft px-0.5 font-medium text-info">{part}</span> : part))}
+                    <CommentBody body={c.body} members={members} />
                   </p>
                 </div>
               </li>
@@ -423,15 +424,14 @@ function Body({ taskId, onClose }) {
         <form onSubmit={postComment} className="shrink-0 border-t border-line-1 bg-surface-1 px-5 py-3">
           <div className="flex items-end gap-2 rounded-lg bg-surface-3 p-2 shadow-[0_0_0_1px_var(--line-2)] transition-shadow focus-within:shadow-[0_0_0_2px_var(--canvas),0_0_0_4px_var(--flame)]">
             <label htmlFor="comment" className="sr-only">Comment</label>
-            <textarea
+            <MentionTextarea
               id="comment"
               value={comment}
-              onChange={(e) => { setComment(e.target.value); sendTyping(board._id, task._id); }}
-              onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) postComment(e); }}
-              placeholder="Write a comment. @name to notify someone."
-              rows={2}
-              maxLength={2000}
-              className="min-h-[44px] flex-1 resize-none bg-transparent px-1.5 py-1 text-sm outline-none max-sm:text-[16px]"
+              members={members}
+              onChange={(v) => { setComment(v); sendTyping(board._id, task._id); }}
+              onSubmit={postComment}
+              placeholder="Write a comment. Type @ to notify someone."
+              className="min-h-[44px] w-full flex-1 resize-none bg-transparent px-1.5 py-1 text-sm outline-none max-sm:text-[16px]"
             />
             <Button type="submit" size="sm" variant="flame" loading={posting} disabled={!comment.trim()} aria-label="Send comment"><Send className="size-3.5" /></Button>
           </div>

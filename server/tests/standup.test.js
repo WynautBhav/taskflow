@@ -1,4 +1,4 @@
-import { startSession, moveSession, endSession, getSession, present } from '../src/sockets/standup.js';
+import { startSession, moveSession, endSession, getSession, present, sayInSession, MAX_NOTE } from '../src/sockets/standup.js';
 
 const id = (n) => String(n).padStart(24, 'a');
 const [B, P, U2, U3, OUT] = [id(1), id(2), id(3), id(4), id(5)];
@@ -13,7 +13,7 @@ describe('standup state', () => {
     const r = startSession(sessions, { ...base, now: 1000 });
     expect(r.ok).toBe(true);
     expect(getSession(sessions, B)).toEqual({
-      presenterId: P, order: [P, U2, U3], index: 0, startedAt: 1000, turnStartedAt: 1000, turnSeconds: 60,
+      presenterId: P, order: [P, U2, U3], index: 0, startedAt: 1000, turnStartedAt: 1000, turnSeconds: 60, notes: {},
     });
   });
 
@@ -35,6 +35,18 @@ describe('standup state', () => {
     startSession(sessions, { ...base, order: [P, P, U2] });
     expect(getSession(sessions, B).order).toEqual([P, U2]);
     expect(startSession(sessions, base).error).toBe('active');
+  });
+
+  test('only the person whose turn it is can say their update', () => {
+    startSession(sessions, base);
+    expect(sayInSession(sessions, { boardId: B, userId: U2, text: 'hi' }).error).toBe('forbidden');
+    expect(sayInSession(sessions, { boardId: B, userId: P, text: '  fixed   the\nlogin bug ' }).ok).toBe(true);
+    expect(getSession(sessions, B).notes).toEqual({ [P]: 'fixed the login bug' });
+    moveSession(sessions, { boardId: B, userId: P, delta: 1 });
+    expect(sayInSession(sessions, { boardId: B, userId: P, text: 'again' }).error).toBe('forbidden');
+    expect(sayInSession(sessions, { boardId: B, userId: U2, text: 'x'.repeat(MAX_NOTE + 50) }).session.notes[U2]).toHaveLength(MAX_NOTE);
+    expect(sayInSession(sessions, { boardId: B, userId: U2, text: 42 }).error).toBe('invalid');
+    expect(present(getSession(sessions, B)).notes[P]).toBe('fixed the login bug');
   });
 
   test('next and prev clamp and reset the turn clock', () => {

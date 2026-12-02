@@ -79,6 +79,87 @@ export async function breakdownTask(task) {
   return [...new Set(parsed.data.items)].slice(0, MAX_ITEMS);
 }
 
+// ---- Plan my day -------------------------------------------------------------------------------
+const PRIORITY_RANK = { urgent: 0, high: 1, medium: 2, low: 3 };
+const PLAN_MAX = 8;
+const planSchema = {
+  type: 'OBJECT',
+  properties: {
+    summary: { type: 'STRING' },
+    items: { type: 'ARRAY', items: { type: 'OBJECT', properties: { taskId: { type: 'STRING' }, why: { type: 'STRING' } }, required: ['taskId', 'why'] } },
+  },
+  required: ['summary', 'items'],
+};
+const planOut = z.object({
+  summary: z.string().trim().min(1).max(300),
+  items: z.array(z.object({ taskId: z.string(), why: z.string().trim().min(1).max(160) })).max(20),
+});
+const dayStart = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+
+// Why a task sits where it does, in plain words, without AI.
+function reasonFor(t, now) {
+  if (t.blocked) return 'Waiting on a blocker; check on it, then move on.';
+  if (t.due) {
+    const days = Math.round((dayStart(new Date(t.due)) - dayStart(now)) / DAY_MS);
+    if (days < 0) return `Overdue by ${-days} day${days === -1 ? '' : 's'}.`;
+    if (days === 0) return 'Due today.';
+    if (days === 1) return 'Due tomorrow.';
+    if (days <= 7) return `Due in ${days} days.`;
+  }
+  if (t.priority === 'urgent' || t.priority === 'high') return `${t.priority === 'urgent' ? 'Urgent' : 'High'} priority.`;
+  return 'Open and on you.';
+}
+
+// A person's open tasks on one board, in the order to work on them today. The order is computed here
+// (blocked last, then due date, then priority); the AI may only reorder and phrase the same taskIds,
+// using what the person said at standup (`note`) as a hint. Without a key it answers from the facts.
+export async function planDayFor(board, userId, { note = '', now = new Date() } = {}) {
+  const doneCols = new Set(board.columns.filter((c) => c.isDone).map((c) => String(c._id)));
+  const tasks = await Task.find({ board: board._id, assignees: userId }).select('number title priority due column blockedBy completedAt').lean();
+  const open = tasks.filter((t) => !doneCols.has(String(t.column)) && !t.completedAt);
+  const blockers = await Task.find({ _id: { $in: open.flatMap((t) => t.blockedBy || []) } }).select('column completedAt').lean();
+  const unfinished = new Set(blockers.filter((b) => !doneCols.has(String(b.column)) && !b.completedAt).map((b) => String(b._id)));
+  const facts = open
+    .map((t) => ({
+      taskId: String(t._id),
+      key: `${board.key}-${t.number}`,
+      title: t.title,
+      priority: t.priority,
+      due: t.due ? new Date(t.due).toISOString().slice(0, 10) : null,
+      blocked: (t.blockedBy || []).some((b) => unfinished.has(String(b))),
+    }))
+    .sort((a, b) => Number(a.blocked) - Number(b.blocked) || (a.due ? new Date(a.due).getTime() : Infinity) - (b.due ? new Date(b.due).getTime() : Infinity) || PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]);
+  const top = facts.slice(0, PLAN_MAX);
+  const base = {
+    ai: false,
+    summary: top.length ? `${top.length} open task${top.length === 1 ? '' : 's'} on you. Start at the top.` : 'Nothing open on you here. Pick something from the backlog.',
+    items: top.map((t) => ({ ...t, why: reasonFor(t, now) })),
+  };
+  if (!aiConfigured() || top.length === 0) return base;
+  try {
+    const { system, userText } = guardedPrompt(
+      `You plan one student's working day from their open tasks on a project board. Today is ${now.toISOString().slice(0, 10)}. Order the given tasks for today: overdue and due-soon first, blocked tasks last, and respect what the student said in "note" when it is about these tasks. For each task write "why": one short reason under 100 characters. Write "summary": one or two sentences under 200 characters on how to spend the day. Use only the taskIds you were given; never add tasks.`,
+      { note: String(note).slice(0, 1000), tasks: top },
+    );
+    const parsed = planOut.safeParse(await generateJson({ system, userText, schema: planSchema }));
+    if (!parsed.success) throw unusable();
+    const byId = new Map(top.map((t) => [t.taskId, t]));
+    const seen = new Set();
+    const items = [];
+    for (const { taskId, why } of parsed.data.items) {
+      if (!byId.has(taskId) || seen.has(taskId)) continue;
+      seen.add(taskId);
+      items.push({ ...byId.get(taskId), why });
+    }
+    // Anything the model dropped keeps its place at the end, so no open task disappears from the plan.
+    for (const t of base.items) if (!seen.has(t.taskId)) items.push(t);
+    return { ai: true, summary: parsed.data.summary, items };
+  } catch (err) {
+    if (!env.isTest) console.error('[ai] day plan fell back to the computed order:', err.message);
+    return base;
+  }
+}
+
 // ---- Standup digest ----------------------------------------------------------------------------
 const DAY_MS = 24 * 3600 * 1000;
 const PER_LIST = 15;
