@@ -174,7 +174,8 @@ export default function StandupView() {
   // One person's three lists: finished in the last day, open, and open but waiting on an unfinished blocker.
   const columnsFor = useCallback((id, at) => {
     // The board context hands over the query result; the list itself is in .data.
-    const list = Array.isArray(tasks) ? tasks : tasks?.data || [];
+    const raw = Array.isArray(tasks) ? tasks : tasks?.data || [];
+    const list = raw.map((t) => (t.key ? t : { ...t, key: `${board.key}-${t.number}` }));
     const mine = list.filter((t) => (t.assignees || []).some((a) => String(a._id ?? a) === String(id)));
     const finished = new Map(list.map((t) => [t._id, doneIds.has(t.column) || !!t.completedAt]));
     const isBlocked = (t) => (t.blockedBy || []).some((b) => finished.has(b) && !finished.get(b));
@@ -184,7 +185,7 @@ export default function StandupView() {
       doing: open.filter((t) => !isBlocked(t)),
       blocked: open.filter(isBlocked),
     };
-  }, [tasks, doneIds]);
+  }, [tasks, doneIds, board.key]);
   const cols = useMemo(() => (personId ? columnsFor(personId, now) : { done: [], doing: [], blocked: [] }), [personId, columnsFor, now]);
   const recap = useMemo(() => members.map((m) => ({ m, ...columnsFor(m._id, now) })), [members, columnsFor, now]);
 
