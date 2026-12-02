@@ -1,0 +1,22 @@
+import { Router } from 'express';
+import * as c from '../controllers/authController.js';
+import * as tf from '../controllers/twoFactorController.js';
+import { requireAuth } from '../middleware/auth.js';
+import { authLimiter, mailLimiter, otpLimiter } from '../middleware/rateLimiters.js';
+import { validate } from '../middleware/validate.js';
+import { loginSchema, registerSchema } from '../validators/schemas.js';
+import { forgotSchema, passwordConfirmSchema, resetSchema, verify2faSchema } from '../validators/account.js';
+import { asyncHandler as h } from '../utils/asyncHandler.js';
+
+const r = Router();
+r.post('/register', authLimiter, validate({ body: registerSchema }), h(c.register));
+r.post('/login', authLimiter, validate({ body: loginSchema }), h(c.login));
+r.post('/2fa/verify', otpLimiter, validate({ body: verify2faSchema }), h(tf.verify));
+r.post('/2fa/enable', requireAuth, authLimiter, validate({ body: passwordConfirmSchema }), h(tf.enable));
+r.post('/2fa/disable', requireAuth, authLimiter, validate({ body: passwordConfirmSchema }), h(tf.disable));
+r.post('/forgot', ...mailLimiter, validate({ body: forgotSchema }), h(c.forgot));
+r.post('/reset', otpLimiter, validate({ body: resetSchema }), h(c.reset));
+r.post('/logout', h(c.logout));
+r.get('/me', requireAuth, h(c.me));
+r.get('/socket-token', requireAuth, h(c.socketToken));
+export default r;
