@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="TaskFlow: boards, tasks and deadlines your whole team sees move live." />
+    <meta name="theme-color" content="#08090a" />
+    <meta name="color-scheme" content="dark light" />
+    <!-- Sets the theme before first paint so there is no flash: saved choice, else the system, else dark. -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('tf-theme');
+          var theme = saved === 'light' || saved === 'dark' ? saved : window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', theme);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', theme === 'light' ? '#f5f3ef' : '#08090a');
+        } catch (e) {}
+      })();
+    </script>
+    <title>TaskFlow · boards that move</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

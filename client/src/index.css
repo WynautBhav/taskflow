@@ -1,0 +1,428 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist/wght.css";
+@import "@fontsource-variable/geist-mono/wght.css";
+@import "@fontsource/instrument-serif/400-italic.css";
+
+/* TaskFlow design tokens. This is the only file that holds colour literals.
+   Dark is the default; [data-theme='light'] swaps the same names for a warm paper palette.
+   Surfaces step up in lightness: canvas < surface-1 (sidebar, columns) < surface-2 (cards) < surface-3 (inputs, hover) < surface-4 (popovers).
+   Borders are the text colour at low alpha, never solid grey. Flame is for the primary action, focus, today and live. Nothing else.
+   Radius follows the Tailwind scale: rounded-md controls (6), rounded-lg cards (8), rounded-xl columns and dialogs (12), rounded-2xl floating chrome (16). */
+:root {
+  color-scheme: dark;
+
+  --canvas: #08090a;
+  --surface-1: #0f1011;
+  --surface-2: #151617;
+  --surface-3: #1b1c1e;
+  --surface-4: #232426;
+  --overlay: rgb(0 0 0 / 0.62);
+
+  --line-1: rgb(255 255 255 / 0.05);
+  --line-2: rgb(255 255 255 / 0.08);
+  --line-3: rgb(255 255 255 / 0.13);
+  --highlight: rgb(255 255 255 / 0.06);
+  --hover: rgb(255 255 255 / 0.05);
+  --hover-2: rgb(255 255 255 / 0.09);
+
+  --ink: #f7f8f8;
+  --ink-2: #c2c7ca;
+  --ink-3: #8a8f98;
+  --ink-4: #5e6366; /* decoration and disabled only; never text someone must read */
+  --on-ink: #08090a; /* text on an --ink fill */
+
+  --flame: #ff6a2b;
+  --flame-hover: #ff7d45;
+  --flame-ink: #1a0a02;
+  --flame-soft: rgb(255 106 43 / 0.14);
+  --flame-line: rgb(255 106 43 / 0.4);
+  --flame-text: #ff8f5c;
+
+  --good: #3ecf8e;
+  --good-soft: rgb(62 207 142 / 0.15);
+  --warn: #f0bf00;
+  --warn-soft: rgb(240 191 0 / 0.15);
+  --bad: #ff6b6b;
+  --bad-soft: rgb(255 97 97 / 0.15);
+  --info: #57c1ff;
+  --info-soft: rgb(87 193 255 / 0.15);
+
+  --status-backlog: #6b7078;
+  --status-todo: #c2c7ca;
+  --status-doing: #f0bf00;
+  --status-review: #a78bfa;
+  --status-done: #3ecf8e;
+  --status-blocked: #ff6b6b;
+
+  /* Per-person and per-label hues are rotated in oklch so every hue sits at the same lightness. */
+  --hue-bg-l: 0.34; --hue-bg-c: 0.075; --hue-fg-l: 0.88; --hue-fg-c: 0.09;
+  --chip-bg-a: 0.17; --chip-fg-l: 0.84; --chip-fg-c: 0.11; --chip-bg-l: 0.7; --chip-bg-c: 0.13;
+  --cursor-l: 0.72; --cursor-c: 0.15;
+
+  /* Board colour swatches. The API stores a hex string, so these are read back from here, not repeated in code. */
+  --board-1: #ff6a2b; --board-2: #5e6ad2; --board-3: #00b8cc; --board-4: #3ecf8e; --board-5: #f0bf00; --board-6: #a78bfa;
+
+  --shadow-ink: rgb(0 0 0 / 0.45);
+  --dot: rgb(255 255 255 / 0.055);
+  --shadow-card: 0 0 0 1px var(--line-2), inset 0 1px 0 var(--highlight);
+  --shadow-card-hover: 0 0 0 1px var(--line-3), inset 0 1px 0 rgb(255 255 255 / 0.07), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --shadow-lift: 0 0 0 1px rgb(255 255 255 / 0.16), 0 18px 40px -12px rgb(0 0 0 / 0.7), 0 4px 10px -4px rgb(0 0 0 / 0.5);
+  --shadow-pop: 0 0 0 1px var(--line-3), 0 2px 32px rgb(0 0 0 / 0.38), 0 12px 24px -12px rgb(0 0 0 / 0.5);
+  --shadow-window: 0 0 0 1px var(--line-2), 0 24px 64px -8px rgb(0 0 0 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.1);
+  --shadow-btn: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 0 0 1px rgb(0 0 0 / 0.35);
+  --shadow-btn-flame: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 0 0 1px rgb(0 0 0 / 0.3);
+  --vignette: rgb(255 106 43 / 0.09);
+
+  /* Legacy names, kept so every screen written against the first token set keeps working. */
+  --bg: var(--canvas);
+  --surface: var(--surface-2);
+  --sheet: var(--surface-4);
+  --panel: var(--hover);
+  --panel-2: var(--hover-2);
+  --line: var(--line-2);
+  --line-strong: var(--line-3);
+  --control: var(--surface-3);
+  --muted: var(--ink-3);
+  --good-bg: var(--good-soft);
+  --warn-bg: var(--warn-soft);
+  --bad-bg: var(--bad-soft);
+  --accent: var(--ink);
+  --accent-ink: var(--on-ink);
+  --radius: 8px;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-hover: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  --canvas: #f5f3ef;
+  --surface-1: #efece6;
+  --surface-2: #ffffff;
+  --surface-3: #faf9f6;
+  --surface-4: #ffffff;
+  --overlay: rgb(23 22 26 / 0.38);
+
+  --line-1: rgb(23 22 26 / 0.07);
+  --line-2: rgb(23 22 26 / 0.11);
+  --line-3: rgb(23 22 26 / 0.19);
+  --highlight: #ffffff;
+  --hover: rgb(23 22 26 / 0.05);
+  --hover-2: rgb(23 22 26 / 0.09);
+
+  --ink: #17161a;
+  --ink-2: #3b3934;
+  --ink-3: #66625a;
+  --ink-4: #a39e98;
+  --on-ink: #ffffff;
+
+  --flame: #f2510f;
+  --flame-hover: #dd4608;
+  --flame-ink: #ffffff;
+  --flame-soft: #ffe7dc;
+  --flame-line: rgb(242 81 15 / 0.45);
+  --flame-text: #b33a0c;
+
+  --good: #17703d;
+  --good-soft: #e1f2e7;
+  --warn: #8a5a0b;
+  --warn-soft: #fbeed3;
+  --bad: #c0281f;
+  --bad-soft: #fbe3e1;
+  --info: #1a63a8;
+  --info-soft: #e0eefa;
+
+  --status-backlog: #8a867d;
+  --status-todo: #5f5b54;
+  --status-doing: #c58a00;
+  --status-review: #7c5ce0;
+  --status-done: #1d7f46;
+  --status-blocked: #c0281f;
+
+  --hue-bg-l: 0.92; --hue-bg-c: 0.05; --hue-fg-l: 0.38; --hue-fg-c: 0.09;
+  --chip-bg-a: 0.2; --chip-fg-l: 0.4; --chip-fg-c: 0.11; --chip-bg-l: 0.72; --chip-bg-c: 0.12;
+  --cursor-l: 0.6; --cursor-c: 0.17;
+
+  --dot: rgb(23 22 26 / 0.075);
+  --shadow-card: inset 0 1px 0 #fff, 0 0 0 1px rgb(23 22 26 / 0.08), 0 1px 2px rgb(23 22 26 / 0.05);
+  --shadow-card-hover: inset 0 1px 0 #fff, 0 0 0 1px rgb(23 22 26 / 0.13), 0 8px 24px -12px rgb(23 22 26 / 0.25);
+  --shadow-lift: 0 0 0 1px rgb(23 22 26 / 0.14), 0 18px 40px -12px rgb(23 22 26 / 0.35), 0 4px 10px -4px rgb(23 22 26 / 0.2);
+  --shadow-pop: 0 0 0 1px rgb(23 22 26 / 0.08), 0 1px 2px rgb(23 22 26 / 0.06), 0 16px 40px -14px rgb(23 22 26 / 0.3);
+  --shadow-window: 0 0 0 0.5px rgb(0 0 0 / 0.16), 0 1px 2px rgb(0 0 0 / 0.06), 0 24px 64px -8px rgb(15 30 50 / 0.32);
+  --shadow-btn: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 0 0 1px rgb(0 0 0 / 0.5);
+  --shadow-btn-flame: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 0 0 1px rgb(120 30 0 / 0.35);
+  --vignette: rgb(242 81 15 / 0.07);
+}
+
+@theme inline {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Type scale: size / line-height / tracking. Tracking tightens as size grows. */
+  --text-2xs: 0.6875rem; --text-2xs--line-height: 1rem; --text-2xs--letter-spacing: 0.02em;
+  --text-xs: 0.75rem; --text-xs--line-height: 1.125rem; --text-xs--letter-spacing: 0;
+  --text-sm: 0.8125rem; --text-sm--line-height: 1.25rem; --text-sm--letter-spacing: -0.006em;
+  --text-base: 0.9375rem; --text-base--line-height: 1.5rem; --text-base--letter-spacing: -0.011em;
+  --text-lg: 1.0625rem; --text-lg--line-height: 1.6rem; --text-lg--letter-spacing: -0.014em;
+  --text-xl: 1.25rem; --text-xl--line-height: 1.75rem; --text-xl--letter-spacing: -0.02em;
+  --text-2xl: 1.75rem; --text-2xl--line-height: 2.125rem; --text-2xl--letter-spacing: -0.025em;
+  --text-4xl: 2.5rem; --text-4xl--line-height: 1.05; --text-4xl--letter-spacing: -0.035em;
+  --text-6xl: 4rem; --text-6xl--line-height: 1; --text-6xl--letter-spacing: -0.04em;
+
+  --color-canvas: var(--canvas);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-surface-4: var(--surface-4);
+  --color-overlay: var(--overlay);
+  --color-line-1: var(--line-1);
+  --color-line-2: var(--line-2);
+  --color-line-3: var(--line-3);
+  --color-highlight: var(--highlight);
+  --color-hover: var(--hover);
+  --color-hover-2: var(--hover-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+  --color-on-ink: var(--on-ink);
+  --color-flame: var(--flame);
+  --color-flame-hover: var(--flame-hover);
+  --color-flame-ink: var(--flame-ink);
+  --color-flame-soft: var(--flame-soft);
+  --color-flame-line: var(--flame-line);
+  --color-flame-text: var(--flame-text);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-status-backlog: var(--status-backlog);
+  --color-status-todo: var(--status-todo);
+  --color-status-doing: var(--status-doing);
+  --color-status-review: var(--status-review);
+  --color-status-done: var(--status-done);
+  --color-status-blocked: var(--status-blocked);
+
+  /* Legacy names for screens written against the first token set. */
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-sheet: var(--sheet);
+  --color-panel: var(--panel);
+  --color-panel-2: var(--panel-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-control: var(--control);
+  --color-muted: var(--muted);
+  --color-good-bg: var(--good-bg);
+  --color-warn-bg: var(--warn-bg);
+  --color-bad-bg: var(--bad-bg);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-hover: var(--ink-2);
+  --color-ballpoint: var(--ink);
+}
+
+@utility shadow-card { box-shadow: var(--shadow-card); }
+@utility shadow-card-hover { box-shadow: var(--shadow-card-hover); }
+@utility shadow-lift { box-shadow: var(--shadow-lift); }
+@utility shadow-pop { box-shadow: var(--shadow-pop); }
+@utility shadow-window { box-shadow: var(--shadow-window); }
+@utility shadow-btn { box-shadow: var(--shadow-btn); }
+@utility shadow-btn-flame { box-shadow: var(--shadow-btn-flame); }
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; text-rendering: optimizeLegibility; scrollbar-color: var(--line-3) transparent; background: var(--canvas); }
+  body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+    letter-spacing: -0.011em;
+    font-feature-settings: 'cv11', 'ss01';
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  h1, h2, h3, h4 { letter-spacing: -0.025em; line-height: 1.15; font-weight: 600; margin: 0; text-wrap: balance; }
+  p { margin: 0; text-wrap: pretty; }
+  ::selection { background: var(--flame-soft); color: var(--ink); }
+  :focus-visible { outline: 2px solid var(--flame); outline-offset: 2px; border-radius: 6px; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  input, textarea { caret-color: var(--flame); }
+  input::placeholder, textarea::placeholder { color: var(--ink-3); opacity: 1; }
+  input[type='search']::-webkit-search-cancel-button { display: none; }
+  .tabular { font-variant-numeric: tabular-nums; }
+  /* Keycaps. A <kbd> is a key everywhere; utilities still override. */
+  kbd {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1;
+    color: var(--ink-2);
+    background: var(--surface-3);
+    border-radius: 4px;
+    box-shadow: 0 0 0 1px var(--line-3), 0 1px 0 var(--line-3);
+  }
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--line-3); border-radius: 10px; border: 3px solid var(--canvas); }
+::-webkit-scrollbar-thumb:hover { background: var(--ink-4); }
+
+.font-display { font-family: var(--font-display); letter-spacing: -0.03em; }
+.font-serif { font-family: var(--font-serif); letter-spacing: -0.01em; font-weight: 400; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+/* Hue chips: set --h on the element (0-360). Used for labels, avatars and cursors. */
+.hue-chip {
+  background: oklch(var(--chip-bg-l) var(--chip-bg-c) var(--h, 250) / var(--chip-bg-a));
+  color: oklch(var(--chip-fg-l) var(--chip-fg-c) var(--h, 250));
+}
+.hue-avatar {
+  background: oklch(var(--hue-bg-l) var(--hue-bg-c) var(--h, 140));
+  color: oklch(var(--hue-fg-l) var(--hue-fg-c) var(--h, 140));
+}
+.hue-solid { background: oklch(var(--cursor-l) var(--cursor-c) var(--h, 250)); }
+
+/* Motion: transform and opacity only, <= 200 ms for UI, strong ease-out, no ease-in.
+   Dialog and drawer are the documented longer ones. Keyboard-driven surfaces (the palette) do not animate. */
+@keyframes rr-fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes rr-fade-out { from { opacity: 1 } to { opacity: 0 } }
+@keyframes rr-rise { from { opacity: 0; transform: translate(-50%, calc(-50% + 8px)) scale(0.98) } to { opacity: 1; transform: translate(-50%, -50%) } }
+@keyframes rr-rise-out { from { opacity: 1; transform: translate(-50%, -50%) } to { opacity: 0; transform: translate(-50%, calc(-50% + 4px)) scale(0.98) } }
+@keyframes rr-sheet { from { transform: translateY(100%) } to { transform: translateY(0) } }
+@keyframes rr-sheet-out { from { transform: translateY(0) } to { transform: translateY(100%) } }
+@keyframes rr-pulse { 0%, 100% { opacity: 1 } 50% { opacity: 0.55 } }
+@keyframes rr-pop { from { opacity: 0; transform: scale(0.96) } to { opacity: 1; transform: none } }
+@keyframes rr-pop-out { from { opacity: 1; transform: none } to { opacity: 0; transform: scale(0.97) } }
+@keyframes rr-drawer { from { transform: translateX(-100%) } to { transform: none } }
+@keyframes rr-drawer-out { from { transform: none } to { transform: translateX(-100%) } }
+@keyframes tf-side { from { opacity: 0; transform: translateX(32px) } to { opacity: 1; transform: none } }
+@keyframes tf-side-out { from { opacity: 1; transform: none } to { opacity: 0; transform: translateX(24px) } }
+@keyframes tf-live { 0% { transform: scale(1); opacity: 0.6 } 100% { transform: scale(2.6); opacity: 0 } }
+@keyframes tf-ring { 0%, 100% { transform: rotate(0) } 20% { transform: rotate(16deg) } 40% { transform: rotate(-14deg) } 60% { transform: rotate(9deg) } 80% { transform: rotate(-5deg) } }
+@keyframes tf-flash { from { box-shadow: 0 0 0 2px var(--flame), 0 0 0 6px var(--flame-soft); } to { box-shadow: 0 0 0 2px transparent, 0 0 0 6px transparent; } }
+@keyframes tf-stamp { 0% { transform: scale(1.6) rotate(6deg); opacity: 0 } 60% { transform: scale(0.97) rotate(-8deg); opacity: 1 } 100% { transform: scale(1) rotate(-6deg); opacity: 1 } }
+@keyframes tf-arrive { from { opacity: 0; transform: translateY(-8px) scale(0.97) } to { opacity: 1; transform: none } }
+@keyframes tf-reveal { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: none } }
+@keyframes tf-draw { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0 0 0 0) } }
+@keyframes tf-dot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.45 } 30% { transform: translateY(-3px); opacity: 1 } }
+@keyframes tf-drift { from { transform: translate3d(0, 0, 0) } to { transform: translate3d(0, -40px, 0) } }
+
+.rr-overlay[data-state='open'] { animation: rr-fade 160ms var(--ease-out); }
+.rr-overlay[data-state='closed'] { animation: rr-fade-out 120ms var(--ease-out) forwards; }
+.rr-dialog[data-state='open'] { animation: rr-sheet 260ms var(--ease-drawer); }
+.rr-dialog[data-state='closed'] { animation: rr-sheet-out 180ms var(--ease-drawer) forwards; }
+@media (min-width: 640px) {
+  .rr-dialog[data-state='open'] { animation: rr-rise 220ms var(--ease-out); }
+  .rr-dialog[data-state='closed'] { animation: rr-rise-out 160ms var(--ease-out) forwards; }
+}
+.rr-skeleton { animation: rr-pulse 1.4s ease-in-out infinite; }
+.rr-pop { transform-origin: var(--radix-popper-transform-origin, 50% 0); }
+.rr-pop[data-state='open'] { animation: rr-pop 160ms var(--ease-out); }
+.rr-pop[data-state='closed'] { animation: rr-pop-out 110ms var(--ease-out) forwards; }
+.rr-drawer[data-state='open'] { animation: rr-drawer 240ms var(--ease-drawer); }
+.rr-drawer[data-state='closed'] { animation: rr-drawer-out 180ms var(--ease-drawer) forwards; }
+.tf-side[data-state='open'] { animation: tf-side 300ms var(--ease-drawer); }
+.tf-side[data-state='closed'] { animation: tf-side-out 220ms var(--ease-drawer) forwards; }
+@media (max-width: 639px) {
+  .tf-side[data-state='open'] { animation: rr-sheet 300ms var(--ease-drawer); }
+  .tf-side[data-state='closed'] { animation: rr-sheet-out 220ms var(--ease-drawer) forwards; }
+}
+/* Command palette and anything opened from the keyboard: instant, by design. */
+.tf-palette { animation: none !important; }
+.rr-check { transition: background-color 120ms var(--ease-hover), border-color 120ms var(--ease-hover), transform 120ms var(--ease-out); }
+.rr-check:active { transform: scale(0.9); }
+
+.tf-live { position: relative; }
+.tf-live::after { content: ''; position: absolute; inset: 0; border-radius: 9999px; background: currentColor; animation: tf-live 1.6s var(--ease-out) infinite; }
+.tf-ring { animation: tf-ring 700ms var(--ease-out); transform-origin: 50% 10%; }
+.tf-flash { animation: tf-flash 1.2s var(--ease-out); }
+.tf-stamp { animation: tf-stamp 320ms var(--ease-out) both; }
+.tf-arrive { animation: tf-arrive 300ms var(--ease-out) both; }
+.tf-reveal { animation: tf-reveal 500ms var(--ease-out) both; }
+.tf-draw { animation: tf-draw 600ms var(--ease-out) both; }
+.tf-page { animation: rr-fade 120ms var(--ease-out); }
+.tf-dots i { display: block; width: 4px; height: 4px; border-radius: 9999px; background: currentColor; animation: tf-dot 1s ease-in-out infinite; }
+.tf-dots i:nth-child(2) { animation-delay: 0.15s; }
+.tf-dots i:nth-child(3) { animation-delay: 0.3s; }
+
+/* Hover lifts and the like only run where hover exists. */
+@media (hover: hover) and (pointer: fine) {
+  .tf-lift { transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-hover); }
+  .tf-lift:hover { transform: translateY(-2px); }
+}
+
+/* Board canvas: a faint dot grid so cursors read as moving over a surface. */
+.tf-canvas {
+  background-image: radial-gradient(var(--dot) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+}
+
+/* Marketing: a quiet flame vignette on the edge of the product window, never a blob. */
+.tf-vignette { background-image: radial-gradient(60% 50% at 50% 0%, var(--vignette), transparent 70%); }
+
+/* A scroll edge that fades instead of drawing a divider line. */
+.tf-fade-x { mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent); }
+
+@media (prefers-reduced-transparency: reduce) {
+  .tf-blur { backdrop-filter: none !important; background: var(--surface-4) !important; }
+}
+
+/* Reduced motion keeps opacity and colour, drops movement. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; }
+  .rr-dialog[data-state], .rr-drawer[data-state], .tf-side[data-state], .rr-pop[data-state], .tf-arrive, .tf-reveal { animation-name: rr-fade; animation-duration: 120ms; }
+  .rr-dialog[data-state='closed'], .rr-drawer[data-state='closed'], .tf-side[data-state='closed'], .rr-pop[data-state='closed'] { animation-name: rr-fade-out; }
+  .tf-live::after, .tf-ring, .tf-dots i, .tf-drift, .rr-skeleton { animation: none !important; }
+  .tf-draw { animation: none; }
+  .tf-lift:hover { transform: none; }
+  .tf-stamp { animation: rr-fade 120ms both; }
+}
+
+/* Marketing and auth art: a board that builds itself, then moves one card across. All transform and opacity.
+   --art-shift is how far one lane is from the next (set by the component from its own width). */
+@keyframes tf-art-card {
+  0%, 18% { transform: translate3d(0, 0, 0) scale(1) rotate(0); box-shadow: var(--shadow-card); }
+  26% { transform: translate3d(0, -4px, 0) scale(1.02) rotate(1.5deg); box-shadow: var(--shadow-lift); }
+  48% { transform: translate3d(calc(100% + 28px), 0, 0) scale(1.02) rotate(1.5deg); box-shadow: var(--shadow-lift); }
+  56% { transform: translate3d(calc(100% + 28px), 0, 0) scale(1) rotate(0); box-shadow: var(--shadow-card); }
+  90% { transform: translate3d(calc(100% + 28px), 0, 0) scale(1) rotate(0); box-shadow: var(--shadow-card); opacity: 1; }
+  97%, 100% { transform: translate3d(calc(100% + 28px), 0, 0) scale(1) rotate(0); opacity: 0; }
+}
+@keyframes tf-art-ghost { 0%, 22% { opacity: 0 } 30%, 90% { opacity: 1 } 97%, 100% { opacity: 0 } }
+@keyframes tf-art-ring { 0%, 52% { box-shadow: 0 0 0 2px transparent } 56% { box-shadow: 0 0 0 2px var(--flame), 0 0 0 6px var(--flame-soft) } 72%, 100% { box-shadow: 0 0 0 2px transparent } }
+.tf-art-card { animation: tf-art-card 9s var(--ease-in-out) 1.6s infinite both; }
+.tf-art-ring { animation: tf-art-ring 9s var(--ease-out) 1.6s infinite both; border-radius: inherit; position: absolute; inset: 0; pointer-events: none; }
+.tf-art-ghost { animation: tf-art-ghost 9s linear 1.6s infinite both; }
+@media (prefers-reduced-motion: reduce) {
+  .tf-art-card, .tf-art-ring, .tf-art-ghost { animation: none !important; }
+  .tf-art-card { transform: translate3d(calc(100% + 28px), 0, 0); }
+  .tf-art-ghost { opacity: 1; }
+}
+
+/* Sonner toasts follow the theme. App.jsx passes inline colours, so these must be !important. */
+[data-sonner-toaster] [data-sonner-toast] {
+  background: var(--surface-4) !important;
+  color: var(--ink) !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  box-shadow: var(--shadow-pop) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 13px !important;
+}
+[data-sonner-toaster] [data-sonner-toast] [data-description] { color: var(--ink-3) !important; }
+[data-sonner-toaster] [data-sonner-toast] [data-button] { background: var(--ink) !important; color: var(--on-ink) !important; border-radius: 6px !important; font-weight: 500 !important; }
+[data-sonner-toaster] [data-sonner-toast] [data-cancel] { background: var(--hover-2) !important; color: var(--ink-2) !important; }
