@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AtSign, CalendarDays, CornerDownLeft, Flag, Hash } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTaskActions } from '../../hooks/useBoards';
