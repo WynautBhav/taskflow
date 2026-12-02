@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>TaskFlow slides</title>
+<link rel="preconnect" href="https://api.fontshare.com" />
+<link href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600&display=swap" rel="stylesheet" />
+<link href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600&display=swap" rel="stylesheet" />
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  :root {
+    --bg: #f5f3ef;
+    --panel: #efece6;
+    --line: #e5e1d9;
+    --line-strong: #d2ccc0;
+    --ink: #17161a;
+    --ink-2: #3b3934;
+    --muted: #6b675f;
+    --flame: #ff5a1f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Switzer", system-ui, sans-serif; font-size: 22px; line-height: 1.4; }
+  h1, h2, h3 { font-family: "Clash Display", "Switzer", sans-serif; font-weight: 600; margin: 0; letter-spacing: -0.015em; }
+  p { margin: 0; }
+
+  .slide { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--bg); break-after: page; page-break-after: always; padding: 64px 72px 0; }
+  .slide:last-child { break-after: auto; page-break-after: auto; }
+  .kick { font-size: 16px; font-weight: 500; color: var(--muted); }
+  .foot { position: absolute; left: 72px; right: 72px; bottom: 28px; display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); }
+
+  h2 { font-size: 56px; line-height: 1.04; margin-top: 14px; }
+  .lead { margin-top: 18px; font-size: 24px; color: var(--ink-2); max-width: 520px; }
+
+  /* Screenshot slides */
+  .split { display: grid; grid-template-columns: 372px 1fr; gap: 48px; margin-top: 8px; }
+  .split h2 { font-size: 50px; }
+  .shot { position: relative; width: 770px; height: 481px; margin-top: 18px; border: 1px solid var(--line-strong); border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 24px 48px -28px rgba(23,22,26,0.35); }
+  .shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+  .ring { position: absolute; left: 436px; top: 291px; width: 62px; height: 40px; border: 3px solid var(--flame); border-radius: 12px; }
+  .steps { margin: 26px 0 0; padding: 0; list-style: none; display: grid; gap: 14px; font-size: 21px; color: var(--ink-2); }
+  .steps li { padding-left: 22px; position: relative; }
+  .steps li::before { content: ""; position: absolute; left: 0; top: 0.62em; width: 8px; height: 8px; border-radius: 2px; background: var(--line-strong); }
+  .steps li b { color: var(--ink); font-weight: 600; }
+  .mark { color: var(--flame); }
+
+  /* 1 title */
+  .s-title { padding-top: 0; background: var(--bg); }
+  .s-title .wrap { position: absolute; left: 72px; top: 150px; }
+  .s-title h1 { font-size: 116px; line-height: 0.95; letter-spacing: -0.03em; }
+  .s-title .sub { margin-top: 20px; font-family: "Clash Display", sans-serif; font-weight: 500; font-size: 40px; color: var(--ink-2); }
+  .s-title .sub span { color: var(--flame); }
+  .s-title .meta { position: absolute; left: 72px; bottom: 64px; font-size: 20px; color: var(--ink-2); line-height: 1.55; }
+  .s-title .meta .todo { color: var(--muted); }
+  .hero { position: absolute; right: 72px; top: 170px; width: 560px; height: 285px; border-radius: 18px; overflow: hidden; background: #17161a; }
+  .hero img { position: absolute; width: 1017px; left: -446px; top: -100px; max-width: none; }
+
+  /* 2 problem */
+  .rows { margin-top: 40px; display: grid; gap: 0; max-width: 900px; }
+  .row { display: flex; align-items: baseline; gap: 28px; padding: 22px 0; border-top: 1px solid var(--line-strong); }
+  .row:last-child { border-bottom: 1px solid var(--line-strong); }
+  .row .n { font-family: "Clash Display", sans-serif; font-weight: 500; font-size: 22px; color: var(--muted); width: 36px; }
+  .row .t { font-family: "Clash Display", sans-serif; font-weight: 500; font-size: 40px; letter-spacing: -0.01em; }
+
+  /* 3 roles */
+  .roles { margin-top: 26px; display: grid; gap: 14px; }
+  .role { display: grid; grid-template-columns: 96px 1fr; gap: 14px; align-items: baseline; font-size: 21px; color: var(--ink-2); }
+  .role b { font-family: "Clash Display", sans-serif; font-weight: 600; font-size: 24px; color: var(--ink); }
+  .role.admin { margin-top: 10px; padding-top: 16px; border-top: 1px solid var(--line-strong); }
+
+  /* 4, 5 diagrams */
+  .diagram { margin-top: 26px; }
+  svg text { font-family: "Switzer", sans-serif; fill: var(--ink); }
+  svg .h { font-family: "Clash Display", sans-serif; font-weight: 600; font-size: 22px; }
+  svg .s { font-size: 16px; fill: var(--ink-2); }
+  svg .m { font-size: 15px; fill: var(--muted); }
+  .box { fill: #fff; stroke: var(--line-strong); stroke-width: 1.5; }
+  .box.ink { fill: var(--ink); stroke: var(--ink); }
+  .box.panel { fill: var(--panel); stroke: var(--line-strong); }
+  svg .on-ink { fill: #fff; }
+  svg .on-ink-m { fill: #cfcac0; }
+  .edge { stroke: var(--ink-2); stroke-width: 1.6; fill: none; }
+  .edge.dash { stroke-dasharray: 6 6; stroke: var(--flame); stroke-width: 2.2; }
+  .note { margin-top: 14px; font-size: 18px; color: var(--muted); }
+
+  /* 10 features */
+  .grid8 { margin-top: 30px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .f { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 20px 20px 22px; min-height: 180px; }
+  .f .no { font-size: 15px; color: var(--muted); font-weight: 500; }
+  .f h3 { font-size: 26px; line-height: 1.1; margin-top: 8px; }
+  .f p { margin-top: 10px; font-size: 18px; color: var(--ink-2); line-height: 1.35; }
+
+  /* 12 numbers */
+  .nums { margin-top: 44px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; }
+  .num { padding: 6px 36px 6px 0; }
+  .num + .num { padding-left: 36px; border-left: 1px solid var(--line-strong); }
+  .num .big { font-family: "Clash Display", sans-serif; font-weight: 600; font-size: 170px; line-height: 0.95; letter-spacing: -0.03em; }
+  .num .lab { margin-top: 18px; font-size: 24px; color: var(--ink-2); max-width: 300px; }
+  .num .sm { margin-top: 8px; font-size: 17px; color: var(--muted); }
+
+  /* 13 challenges */
+  .two { margin-top: 36px; display: grid; grid-template-columns: 1fr 1fr; gap: 56px; }
+  .two h3 { font-size: 30px; padding-bottom: 14px; border-bottom: 1px solid var(--line-strong); }
+  .two ul { list-style: none; margin: 0; padding: 0; }
+  .two li { padding: 18px 0; border-bottom: 1px solid var(--line); font-size: 22px; color: var(--ink-2); }
+  .two li b { display: block; color: var(--ink); font-weight: 600; font-size: 23px; margin-bottom: 2px; }
+
+  /* 14 questions */
+  .s-end h2 { font-size: 120px; margin-top: 60px; letter-spacing: -0.03em; }
+  .s-end .lead { font-size: 26px; }
+  .s-end .links { margin-top: 56px; display: grid; gap: 10px; font-size: 22px; color: var(--ink-2); }
+  .s-end .links span { color: var(--muted); display: inline-block; width: 120px; }
+  .todo { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- 1 Title -->
+<section class="slide s-title">
+  <div class="wrap">
+    <h1>TaskFlow</h1>
+    <p class="sub">Boards that move<span>.</span></p>
+  </div>
+  <div class="hero"><img src="img/landing-1440.png" alt="TaskFlow landing page showing a live board with cursors" /></div>
+  <div class="meta">
+    <p>CS1237 Full Stack Application Development</p>
+    <p class="todo">TODO(team): Member A &middot; Member B &middot; Member C</p>
+  </div>
+</section>
+
+<!-- 2 Problem -->
+<section class="slide">
+  <p class="kick">1 &middot; Problem and users</p>
+  <h2>Team work lives in chat and sheets.</h2>
+  <div class="rows">
+    <div class="row"><span class="n">01</span><span class="t">Nobody sees work move.</span></div>
+    <div class="row"><span class="n">02</span><span class="t">Deadlines slip quietly.</span></div>
+    <div class="row"><span class="n">03</span><span class="t">&ldquo;Did you finish it?&rdquo; every day<span class="mark">.</span></span></div>
+  </div>
+  <div class="foot"><span>TaskFlow &middot; CS1237</span><span>2</span></div>
+</section>
+
+<!-- 3 Users and roles -->
+<section class="slide">
+  <p class="kick">1 &middot; Problem and users</p>
+  <div class="split">
+    <div>
+      <h2>Three roles on every board.</h2>
+      <div class="roles">
+        <div class="role"><b>Owner</b><span>Runs the board, members and invite code.</span></div>
+        <div class="role"><b>Editor</b><span>Does the work: tasks, comments, files.</span></div>
+        <div class="role"><b>Viewer</b><span>Reads. Cannot change anything.</span></div>
+        <div class="role admin"><b>Admin</b><span>Sees usage, sets roles, reads any board, never edits.</span></div>
+      </div>
+    </div>
+    <div class="shot"><img src="img/settings-1440.png" alt="Members and settings tab with the invite code and member roles" /></div>
+  </div>
+  <div class="foot"><span>TaskFlow &middot; CS1237</span><span>3</span></div>
+</section>
+
+<!-- 4 Architecture -->
+<section class="slide">
+  <p class="kick">2 &middot; Architecture</p>
+  <h2>How it fits together.</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 1136 420" width="1136" height="420" role="img" aria-label="Browser to Vercel to Render, then MongoDB Atlas, Upstash Redis and Cloudinary. A dashed line goes from the browser straight to Render for WebSockets.">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#3b3934"/></marker>
+        <marker id="arf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#ff5a1f"/></marker>
+      </defs>
+      <!-- Browser -->
+      <rect class="box" x="0" y="110" width="170" height="110" rx="14"/>
+      <text class="h" x="20" y="153">Browser</text>
+      <text class="s" x="20" y="180">React app</text>
+      <text class="m" x="20" y="202">cookie session</text>
+      <!-- Vercel -->
+      <rect class="box panel" x="280" y="30" width="250" height="170" rx="14"/>
+      <text class="h" x="302" y="68">Vercel</text>
+      <rect class="box" x="302" y="86" width="206" height="42" rx="9"/>
+      <text class="s" x="318" y="113">React SPA (Vite)</text>
+      <rect class="box" x="302" y="140" width="206" height="42" rx="9"/>
+      <text class="s" x="318" y="167">/api/* rewrite</text>
+      <!-- Render -->
+      <rect class="box ink" x="640" y="110" width="250" height="110" rx="14"/>
+      <text class="h on-ink" x="662" y="150">Render</text>
+      <text class="s on-ink" x="662" y="178">Express API</text>
+      <text class="m on-ink-m" x="662" y="200">Socket.IO &middot; node-cron</text>
+      <!-- Services -->
+      <rect class="box" x="950" y="0" width="186" height="70" rx="12"/>
+      <text class="h" x="968" y="32" style="font-size:18px">MongoDB Atlas</text>
+      <text class="m" x="968" y="54">all data</text>
+      <rect class="box" x="950" y="95" width="186" height="70" rx="12"/>
+      <text class="h" x="968" y="127" style="font-size:18px">Upstash Redis</text>
+      <text class="m" x="968" y="149">cache, rate limits</text>
+      <rect class="box" x="950" y="190" width="186" height="70" rx="12"/>
+      <text class="h" x="968" y="222" style="font-size:18px">Cloudinary</text>
+      <text class="m" x="968" y="244">attachments</text>
+      <rect class="box" x="950" y="285" width="186" height="70" rx="12" stroke-dasharray="5 5"/>
+      <text class="h" x="968" y="317" style="font-size:18px">SMTP mail</text>
+      <text class="m" x="968" y="339">optional</text>
+      <!-- Edges -->
+      <path class="edge" d="M170 165 L280 125" marker-end="url(#ar)"/>
+      <text class="m" x="172" y="104">pages, /api</text>
+      <path class="edge" d="M530 160 L640 160" marker-end="url(#ar)"/>
+      <text class="m" x="552" y="150">proxied</text>
+      <path class="edge dash" d="M85 220 C 85 380, 765 380, 765 224" marker-end="url(#arf)"/>
+      <text class="s" x="425" y="372" text-anchor="middle" style="fill:#17161a">WebSocket straight to Render, 2-minute socket token</text>
+      <path class="edge" d="M890 140 L920 140 L920 35 L950 35" marker-end="url(#ar)"/>
+      <path class="edge" d="M890 160 L950 130" marker-end="url(#ar)"/>
+      <path class="edge" d="M890 180 L920 180 L920 225 L950 225" marker-end="url(#ar)"/>
+      <path class="edge" d="M890 200 L920 200 L920 320 L950 320" marker-end="url(#ar)"/>
+    </svg>
+  </div>
+  <div class="foot"><span>TaskFlow &middot; CS1237</span><span>4</span></div>
+</section>
+
+<!-- 5 Database -->
+<section class="slide">
+  <p class="kick">3 &middot; Database design</p>
+  <h2>Six collections. Two embedded lists.</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 1136 400" width="1136" height="400" role="img" aria-label="User, Board, Task, Comment, Notification and Activity collections and how they connect.">
+      <defs>
+        <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#3b3934"/></marker>
+      </defs>
+      <!-- User -->
+      <rect class="box" x="0" y="70" width="210" height="110" rx="14"/>
+      <text class="h" x="20" y="110">User</text>
+      <text class="s" x="20" y="138">role: user or admin</text>
+      <text class="m" x="20" y="160">bcrypt password hash</text>
+      <!-- Board -->
+      <rect class="box ink" x="320" y="40" width="250" height="170" rx="14"/>
+      <text class="h on-ink" x="342" y="82">Board</text>
+      <text class="s on-ink" x="342" y="112">members[ ] with role</text>
+      <text class="s on-ink" x="342" y="138">columns[ ] with isDone</text>
+      <text class="m on-ink-m" x="342" y="170">inviteCode &middot; key &middot; counter</text>
+      <!-- Task -->
+      <rect class="box" x="680" y="40" width="230" height="170" rx="14"/>
+      <text class="h" x="702" y="82">Task</text>
+      <text class="s" x="702" y="112">column, order, number</text>
+      <text class="s" x="702" y="138">assignees[ ], due, priority</text>
+      <text class="m" x="702" y="170">checklist &middot; attachments</text>
+      <!-- Comment, Notification -->
+      <rect class="box" x="970" y="0" width="166" height="72" rx="12"/>
+      <text class="h" x="988" y="32" style="font-size:19px">Comment</text>
+      <text class="m" x="988" y="54">@mentions</text>
+      <rect class="box" x="970" y="100" width="166" height="72" rx="12"/>
+      <text class="h" x="988" y="132" style="font-size:19px">Notification</text>
+      <text class="m" x="988" y="154">4 types</text>
+      <!-- Activity -->
+      <rect class="box" x="320" y="290" width="250" height="90" rx="14"/>
+      <text class="h" x="342" y="326">Activity</text>
+      <text class="m" x="342" y="354">feed, task snapshot kept</text>
+      <!-- Edges -->
+      <path class="edge" d="M210 125 L320 125" marker-end="url(#ar2)"/>
+      <text class="m" x="226" y="114">owns, joins</text>
+      <path class="edge" d="M570 125 L680 125" marker-end="url(#ar2)"/>
+      <text class="m" x="590" y="114">has many</text>
+      <path class="edge" d="M910 80 L940 80 L940 36 L970 36" marker-end="url(#ar2)"/>
+      <path class="edge" d="M910 140 L970 136" marker-end="url(#ar2)"/>
+      <path class="edge" d="M445 210 L445 290" marker-end="url(#ar2)"/>
+    </svg>
+  </div>
+  <p class="note">Tasks, comments, notifications and activity point to a user: assignee, author, receiver, actor.</p>
+  <div class="foot"><span>TaskFlow &middot; CS1237</span><span>5</span></div>
+</section>
+
+<!-- 6 Demo: the board -->
+<section class="slide">
+  <p class="kick">4 &middot; Live demo</p>
+  <div class="split">
+    <div>
+      <h2>One board, five columns.</h2>
+      <ul class="steps">
+        <li><b>Progress strip</b> shows where work sits.</li>
+        <li><b>Presence</b> shows who is here.</li>
+        <li><b>Drag a card</b> to move it.</li>
+        <li><b>Undo</b> a move in the toast, or press Ctrl+Z.</li>
+        <li><b>Replay</b> plays the board&rsquo;s history.</li>
+      </ul>
+    </div>
+    <div class="shot"><img src="img/board-1440.png" alt="Campus Fest App board with five columns" /></div>
+  </div>
+  <div class="foot"><span>TaskFlow &middot; CS1237</span><span>6</span></div>
+</section>
+
+<!-- 7 Demo: live cursors -->
+<section class="slide">
+  <p class="kick">4 &middot; Live demo</p>
+  <div class="split">
+    <div>
+      <h2>Two people, one board<span class="mark">.</span></h2>
+      <ul class="steps">
+        <li>This is <b>Kabir&rsquo;s screen</b>.</li>
+        <li>The ringed cursor is <b>Aarav</b>, on another computer.</li>
+        <li>Cards, cursors and who is viewing update live.</li>
+      </ul>
+    </div>
+    <div class="shot"><img src="img/b-sees-cursor.png" alt="Kabir's screen showing Aarav's live cursor on the board" /><span class="ring" aria-hidden="true"></span></div>
+  </div>
+  <div class="foot"><span>TaskFlow &middot; CS1237</span><span>7</span></div>
+</section>
+
+<!-- 8 Demo: quick add -->
+<section class="slide">
+  <p class="kick">4 &middot; Live demo</p>
+  <div class="split">
+    <div>
+      <h2>Type once. It is a task.</h2>
+      <ul class="steps">
+        <li><b>Ctrl+K</b> opens quick add.</li>
+        <li><b>@person</b> <b>#label</b> <b>!high</b> and a day like <b>fri</b>.</li>
+        <li>Words turn into fields as you type.</li>
+      </ul>
+    </div>
+    <div class="shot"><img src="img/quickadd.png" alt="Quick add box with a typed line and recognised assignee, date, priority and label" /></div>
+  </div>
+  <div class="foot"><span>TaskFlow &middot; CS1237</span><span>8</span></div>
+</section>
+
+<!-- 9 Demo: notified -->
+<section class="slide">
+  <p class="kick">4 &middot; Live demo</p>
+  <div class="split">
+    <div>
+      <h2>Told the moment it happens.</h2>
+      <ul class="steps">
+        <li>Aarav adds a task and assigns Kabir.</li>
+        <li>Kabir sees a <b>toast</b>, a flashing card and a <b>bell</b> with a new notice.</li>
+        <li>No refresh.</li>
+      </ul>
+    </div>
+    <div class="shot"><img src="img/kabir-notified.png" alt="Kabir's screen with a toast: Aarav added Fix login redirect" /></div>
+  </div>
+  <div class="foot"><span>TaskFlow &middot; CS1237</span><span>9</span></div>
+</section>
+
+<!-- 10 Advanced features -->
+<section class="slide">
+  <p class="kick">5 &middot; Advanced features</p>
+  <h2>Eight features. Each one has a job.</h2>
+  <div class="grid8">
+    <div class="f"><p class="no">01</p><h3>Real-time board</h3><p>Socket.IO. Cursors, presence, live moves.</p></div>
+    <div class="f"><p class="no">02</p><h3>Quick add</h3><p>One typed line becomes a task.</p></div>
+    <div class="f"><p class="no">03</p><h3>Redis cache</h3><p>HIT or MISS shown on the dashboard.</p></div>
+    <div class="f"><p class="no">04</p><h3>Rate limiting</h3><p>HTTP 429 on the sixth failed login.</p></div>
+    <div class="f"><p class="no">05</p><h3>File uploads</h3><p>Cloudinary. Type, size and magic-byte checks.</p></div>
+    <div class="f"><p class="no">06</p><h3>Cron reminders</h3><p>Due soon every 15 minutes. Overdue at 09:00.</p></div>
+    <div class="f"><p class="no">07</p><h3>Dashboard</h3><p>Aggregation pipelines and charts.</p></div>
+    <div class="f"><p class="no">08</p><h3>Automated tests</h3><p>Jest and Supertest on the real API.</p></div>
+  </div>
+  <div class="foot"><span>TaskFlow &middot; CS1237</span><span>10</span></div>
+</section>
+
+<!-- 11 Cache -->
+<section class="slide">
+  <p class="kick">5 &middot; Advanced features</p>
+  <div class="split">
+    <div>
+      <h2>A cache you can see.</h2>
+      <ul class="steps">
+        <li>First load: <b>MISS</b>.</li>
+        <li>Reload: <b>HIT</b>.</li>
+        <li>Move a card: <b>MISS</b> again, because the write cleared it.</li>
+      </ul>
+    </div>
+    <div class="shot"><img src="img/dash-1440.png" alt="Dashboard with the Cache MISS chip, burndown chart and workload bars" style="object-position: top left" /></div>
+  </div>
+  <div class="foot"><span>TaskFlow &middot; CS1237</span><span>11</span></div>
+</section>
+
+<!-- 12 Five more things -->
+<section class="slide">
+  <p class="kick">5 &middot; Advanced features</p>
+  <div class="split">
+    <div>
+      <h2 style="font-size:44px">Five more things big tools do.</h2>
+      <ul class="steps">
+        <li><b>Replay</b> plays the history in 12 seconds. Stages before Done are estimated.</li>
+        <li><b>Undo</b> on every move. Delete waits 5 seconds.</li>
+        <li><b>Work limits</b> per column: 5/4 over turns red.</li>
+        <li><b>Focus</b> with <b>/</b> search or a person.</li>
+        <li><b>Live typing</b>: &ldquo;Kabir is typing&hellip;&rdquo;</li>
+      </ul>
+    </div>
+    <div class="shot"><img src="img/focus-wip-1440.png" alt="Board with In progress at 5/4 over in red, Review at 3/3 full, and only Kabir's cards in full colour" /></div>
+  </div>
+  <div class="foot"><span>TaskFlow &middot; CS1237</span><span>12</span></div>
+</section>
+
+<!-- 13 Numbers -->
+<section class="slide">
+  <p class="kick">5 &middot; Advanced features</p>
+  <h2>Proof you can run.</h2>
+  <div class="nums">
+    <div class="num"><p class="big mark">429</p><p class="lab">on the 6th failed login in 15 minutes.</p><p class="sm">tests/rateLimit.test.js</p></div>
+    <div class="num"><p class="big">48</p><p class="lab">API tests, all passing, in 6 suites.</p><p class="sm">cd server &amp;&amp; npm test</p></div>
+    <div class="num"><p class="big">82%</p><p class="lab">line coverage. The brief asks for 60%.</p><p class="sm">npm run test:coverage</p></div>
+  </div>
+  <div class="foot"><span>TaskFlow &middot; CS1237</span><span>13</span></div>
+</section>
+
+<!-- 14 Challenges -->
+<section class="slide">
+  <p class="kick">6 &middot; Challenges and learnings</p>
+  <h2>What was hard. What is next.</h2>
+  <div class="two">
+    <div>
+      <h3>Hard</h3>
+      <ul>
+        <li><b>Cookie and WebSocket on two domains.</b>A Vercel rewrite for the API, plus a 2-minute socket token.</li>
+        <li><b>Drag and drop that feels instant.</b>Update first, roll back if the server says no.</li>
+        <li><b>One reminder per task.</b>An atomic claim in the database.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Next</h3>
+      <ul>
+        <li><b>Rebalance card order.</b>Midpoints run out after many drops in one gap.</li>
+        <li><b>Undo across devices.</b>The 5 second undo lives in one browser; closing the tab sends the delete at once.</li>
+        <li><b>Client tests</b>for the quick-add parser and the board.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>TaskFlow &middot; CS1237</span><span>14</span></div>
+</section>
+
+<!-- 15 Q and A -->
+<section class="slide s-end">
+  <p class="kick">7 &middot; Q and A</p>
+  <h2>Questions<span class="mark">?</span></h2>
+  <p class="lead">Every one of us can answer on any part of the code.</p>
+  <div class="links">
+    <p><span>Code</span>github.com/WynautBhav/taskflow</p>
+    <p><span>Live app</span><b class="todo" style="font-weight:500">TODO(team): Vercel URL</b></p>
+    <p><span>API</span><b class="todo" style="font-weight:500">TODO(team): Render URL</b></p>
+    <p><span>Team</span><b class="todo" style="font-weight:500">TODO(team): Member A &middot; Member B &middot; Member C</b></p>
+  </div>
+  <div class="foot"><span>TaskFlow &middot; CS1237</span><span>15</span></div>
+</section>
+
+</body>
+</html>

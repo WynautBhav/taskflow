@@ -1,0 +1,15 @@
+# One ignore file for both images: the build context is the repo root (see docker-compose.yml).
+**/node_modules
+**/dist
+**/coverage
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.github
+.playwright-mcp
+docs
+*.md
+*.log
+**/.DS_Store
+server/tests

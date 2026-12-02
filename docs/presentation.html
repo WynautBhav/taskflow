@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaskFlow Presentation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --canvas: #08090a;
+    --surface-1: #0f1011;
+    --surface-2: #151617;
+    --surface-3: #1b1c1e;
+    --line-1: rgb(255 255 255 / 0.06);
+    --line-2: rgb(255 255 255 / 0.1);
+    --line-3: rgb(255 255 255 / 0.16);
+    --ink: #f7f8f8;
+    --ink-2: #c2c7ca;
+    --ink-3: #8a8f98;
+    --flame: #ff6a2b;
+    --flame-soft: rgb(255 106 43 / 0.14);
+    --flame-line: rgb(255 106 43 / 0.45);
+    --flame-text: #ff8f5c;
+    --green: #3ecf8e;
+    --amber: #f5b83d;
+    --red: #f2555a;
+    --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --serif: "Instrument Serif", ui-serif, Georgia, serif;
+    --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  /* A fixed 1280x720 stage, scaled to fit any screen. */
+  .viewport { position: fixed; inset: 0; overflow: hidden; }
+  .stage { width: 1280px; height: 720px; position: absolute; left: 50%; top: 50%; transform-origin: center center; transform: translate(-50%, -50%); }
+  .slide {
+    position: absolute; inset: 0;
+    padding: 64px 80px 72px;
+    display: flex; flex-direction: column;
+    background: var(--canvas);
+    opacity: 0; visibility: hidden;
+    transition: opacity 180ms ease-out, transform 180ms ease-out;
+    transform: translateY(8px);
+  }
+  .slide.active { opacity: 1; visibility: visible; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .slide { transition: none; transform: none; } }
+
+  .kicker { font-family: var(--mono); font-size: 14px; color: var(--ink-3); letter-spacing: 0.02em; margin-bottom: 20px; }
+  .kicker b { color: var(--flame-text); font-weight: 500; }
+  h1 { font-size: 112px; line-height: 0.95; font-weight: 600; letter-spacing: -0.04em; }
+  h2 { font-size: 54px; line-height: 1.02; font-weight: 600; letter-spacing: -0.03em; max-width: 1120px; text-wrap: balance; }
+  em { font-family: var(--serif); font-style: italic; font-weight: 400; color: var(--flame); letter-spacing: -0.01em; }
+  p.lead { font-size: 22px; line-height: 1.5; color: var(--ink-2); max-width: 760px; margin-top: 20px; }
+  .body { margin-top: 36px; flex: 1; min-height: 0; }
+  .foot span:last-child { visibility: hidden; }
+  .foot {
+    position: absolute; left: 80px; right: 80px; bottom: 28px;
+    display: flex; justify-content: space-between;
+    font-family: var(--mono); font-size: 12px; color: var(--ink-3);
+  }
+
+  /* 1. Title */
+  .title-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 56px; height: 100%; align-items: center; }
+  .team { border-top: 1px solid var(--line-2); margin-top: 44px; padding-top: 22px; display: grid; gap: 12px; }
+  .member { display: grid; grid-template-columns: 1fr auto; font-size: 20px; }
+  .member span:last-child { font-family: var(--mono); font-size: 16px; color: var(--ink-3); align-self: center; }
+  .mini-board { background: var(--surface-1); border: 1px solid var(--line-2); border-radius: 18px; padding: 18px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .mini-col { background: var(--surface-2); border-radius: 12px; padding: 12px; display: grid; gap: 10px; align-content: start; min-height: 300px; }
+  .mini-col h4 { font-size: 13px; font-weight: 500; color: var(--ink-2); display: flex; align-items: center; gap: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+  .card { background: var(--surface-3); border: 1px solid var(--line-2); border-radius: 10px; padding: 11px 12px; font-size: 13px; line-height: 1.35; }
+  .card small { display: block; font-family: var(--mono); font-size: 11px; color: var(--ink-3); margin-bottom: 4px; }
+  .card.hot { border-color: var(--flame-line); box-shadow: 0 0 0 3px var(--flame-soft); }
+  .tag { display: inline-block; margin-top: 8px; font-family: var(--mono); font-size: 10.5px; padding: 2px 7px; border-radius: 5px; background: var(--flame-soft); color: var(--flame-text); }
+  .tag.green { background: rgb(62 207 142 / 0.13); color: var(--green); }
+  .tag.amber { background: rgb(245 184 61 / 0.13); color: var(--amber); }
+
+  /* 2. Problem */
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; }
+  .quote-list { display: grid; gap: 18px; }
+  .quote-list li { list-style: none; font-size: 24px; line-height: 1.35; padding-left: 26px; position: relative; color: var(--ink-2); }
+  .quote-list li::before { content: "—"; position: absolute; left: 0; color: var(--flame); }
+  .users { display: grid; gap: 0; border-top: 1px solid var(--line-2); }
+  .users div { display: grid; grid-template-columns: 150px 1fr; padding: 18px 0; border-bottom: 1px solid var(--line-2); font-size: 18px; line-height: 1.45; color: var(--ink-2); }
+  .users strong { color: var(--ink); font-weight: 600; }
+
+  /* 3. Story */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line-2); border: 1px solid var(--line-2); border-radius: 16px; overflow: hidden; }
+  .step { background: var(--surface-1); padding: 24px 24px 26px; min-height: 196px; }
+  .step .n { font-family: var(--mono); font-size: 13px; color: var(--flame-text); }
+  .step h3 { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; margin: 10px 0 8px; }
+  .step p { font-size: 15.5px; line-height: 1.5; color: var(--ink-3); }
+  .step p b { color: var(--ink-2); font-weight: 500; }
+
+  /* 4. Architecture */
+  .arch { width: 100%; height: 100%; }
+  .arch text { font-family: var(--sans); fill: var(--ink); }
+  .arch .sub { font-family: var(--mono); font-size: 12px; fill: var(--ink-3); }
+  .arch .box { fill: var(--surface-1); stroke: var(--line-3); }
+  .arch .core { fill: var(--surface-2); stroke: var(--flame-line); }
+  .arch .edge { stroke: var(--ink-3); stroke-width: 1.4; fill: none; }
+  .arch .edge.live { stroke: var(--flame); stroke-dasharray: 5 5; }
+  .arch .lbl { font-family: var(--mono); font-size: 11.5px; fill: var(--ink-3); }
+
+  /* 5. Database */
+  .er { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+  .ent { background: var(--surface-1); border: 1px solid var(--line-2); border-radius: 12px; padding: 14px 15px; }
+  .ent.key { border-color: var(--flame-line); }
+  .ent h4 { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+  .ent ul { list-style: none; font-family: var(--mono); font-size: 11.5px; line-height: 1.7; color: var(--ink-3); }
+  .ent ul .ref { color: var(--flame-text); }
+  .note-row { display: flex; gap: 40px; margin-top: 26px; font-size: 16px; color: var(--ink-2); line-height: 1.5; }
+  .note-row div { flex: 1; border-top: 1px solid var(--line-2); padding-top: 14px; }
+  .note-row b { color: var(--ink); }
+
+  /* 6. Advanced features */
+  .feat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line-2); border: 1px solid var(--line-2); border-radius: 14px; overflow: hidden; }
+  .feat { background: var(--surface-1); padding: 15px 16px 16px; }
+  .feat h4 { font-size: 15.5px; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
+  .feat h4 span { font-family: var(--mono); font-size: 11px; color: var(--ink-3); font-weight: 400; }
+  .feat p { font-size: 13px; color: var(--ink-3); line-height: 1.45; margin-top: 5px; }
+  .feat.star { background: var(--surface-2); }
+  .feat.star h4 span { color: var(--flame-text); }
+
+  /* 7. Demo */
+  .demo { display: grid; gap: 0; border-top: 1px solid var(--line-2); }
+  .moment { display: grid; grid-template-columns: 88px 330px 1fr 150px; gap: 24px; align-items: baseline; padding: 19px 0; border-bottom: 1px solid var(--line-2); }
+  .moment .t { font-family: var(--mono); font-size: 14px; color: var(--flame-text); }
+  .moment h3 { font-size: 23px; font-weight: 600; letter-spacing: -0.01em; }
+  .moment p { font-size: 16px; color: var(--ink-2); line-height: 1.45; }
+  .moment .proof { font-family: var(--mono); font-size: 12px; color: var(--ink-3); text-align: right; }
+
+  /* 8. Security and quality */
+  .sec { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
+  .checks { display: grid; gap: 0; border-top: 1px solid var(--line-2); }
+  .checks div { display: grid; grid-template-columns: 210px 1fr; gap: 18px; padding: 14px 0; border-bottom: 1px solid var(--line-2); font-size: 15.5px; line-height: 1.45; color: var(--ink-2); }
+  .checks b { color: var(--ink); font-weight: 600; }
+  .big-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line-2); border: 1px solid var(--line-2); border-radius: 14px; overflow: hidden; }
+  .big-nums div { background: var(--surface-1); padding: 22px 22px 20px; }
+  .big-nums strong { display: block; font-size: 52px; font-weight: 600; letter-spacing: -0.04em; line-height: 1; }
+  .big-nums span { display: block; font-size: 14px; color: var(--ink-3); margin-top: 8px; line-height: 1.4; }
+
+  /* 9. Challenges */
+  .lessons { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px 48px; }
+  .lesson { border-top: 1px solid var(--line-2); padding-top: 14px; }
+  .lesson h3 { font-size: 19px; font-weight: 600; }
+  .lesson p { font-size: 15px; color: var(--ink-3); line-height: 1.5; margin-top: 5px; }
+  .lesson p b { color: var(--ink-2); font-weight: 500; }
+  .thanks { margin-top: 28px; display: flex; justify-content: space-between; align-items: baseline; }
+  .thanks h3 { font-size: 40px; font-weight: 600; letter-spacing: -0.03em; }
+  .thanks span { font-family: var(--mono); font-size: 13px; color: var(--ink-3); }
+
+  /* Controls */
+  .controls {
+    position: fixed; right: 16px; bottom: 16px; display: flex; gap: 6px; align-items: center;
+    font-family: var(--mono); font-size: 12px; color: var(--ink-3);
+  }
+  .controls button {
+    width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--line-2);
+    background: var(--surface-1); color: var(--ink-2); font: inherit; font-size: 16px; cursor: pointer;
+  }
+  .controls button:hover { background: var(--surface-2); color: var(--ink); }
+  .controls button:focus-visible { outline: 2px solid var(--flame); outline-offset: 2px; }
+  .controls .count { min-width: 52px; text-align: center; }
+  .progress { position: fixed; left: 0; top: 0; height: 2px; background: var(--flame); transition: width 180ms ease-out; }
+  @media (prefers-reduced-motion: reduce) { .progress { transition: none; } }
+
+  /* Print: one slide per page, so "Save as PDF" gives docs/slides.pdf */
+  @media print {
+    @page { size: 1280px 720px; margin: 0; }
+    body { overflow: visible; background: var(--canvas); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .viewport { position: static; display: block; }
+    .stage { transform: none !important; width: auto; height: auto; }
+    .slide { position: relative; width: 1280px; height: 720px; opacity: 1; visibility: visible; transform: none; break-after: page; page-break-after: always; }
+    .controls, .progress { display: none; }
+    .foot span:last-child { visibility: visible; }
+    .stage { position: static; }
+  }
+
+  /* ---- Infographics ---- */
+  .loop { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; height: 420px; padding-right: 96px; }
+  .loop::before { content: ""; position: absolute; left: 0; right: 100px; top: 50%; height: 2px; background: linear-gradient(90deg, var(--line-3), var(--flame) 55%, var(--flame)); transform: translateY(-1px); }
+  .loop .again { position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-family: var(--mono); font-size: 12px; color: var(--flame-text); background: var(--canvas); padding-left: 6px; }
+  .stop { position: relative; display: grid; grid-template-rows: 1fr 44px 1fr; }
+  .stop .node { grid-row: 2; justify-self: center; width: 44px; height: 44px; border-radius: 50%; background: var(--canvas); border: 2px solid var(--flame); display: grid; place-items: center; font-family: var(--mono); font-size: 14px; color: var(--flame-text); z-index: 1; }
+  .stop .node.last { background: var(--flame); color: #1a0a02; }
+  .stop .bubble { background: var(--surface-1); border: 1px solid var(--line-2); border-radius: 12px; padding: 14px 14px 15px; position: relative; }
+  .stop.up .bubble { grid-row: 1; align-self: end; margin-bottom: 16px; }
+  .stop.down .bubble { grid-row: 3; align-self: start; margin-top: 16px; }
+  .stop.up .bubble::after, .stop.down .bubble::after { content: ""; position: absolute; left: 50%; width: 1px; height: 16px; background: var(--line-3); }
+  .stop.up .bubble::after { top: 100%; }
+  .stop.down .bubble::after { bottom: 100%; }
+  .bubble .when { font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+  .bubble h3 { font-size: 18px; font-weight: 600; margin: 5px 0 9px; letter-spacing: -0.01em; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip { font-family: var(--mono); font-size: 10.5px; padding: 3px 7px; border-radius: 6px; background: var(--surface-3); color: var(--ink-2); border: 1px solid var(--line-2); }
+  .chip.f { background: var(--flame-soft); color: var(--flame-text); border-color: transparent; }
+
+  .er-svg { width: 100%; height: 100%; }
+  .er-svg .bx { fill: var(--surface-1); stroke: var(--line-3); }
+  .er-svg .bx.k { stroke: var(--flame-line); fill: var(--surface-2); }
+  .er-svg .t { font-family: var(--sans); font-size: 16px; font-weight: 600; fill: var(--ink); }
+  .er-svg .f { font-family: var(--mono); font-size: 11px; fill: var(--ink-3); }
+  .er-svg .rel { stroke: var(--ink-3); stroke-width: 1.3; fill: none; }
+  .er-svg .rel.k { stroke: var(--flame); }
+  .er-svg .card { font-family: var(--mono); font-size: 10.5px; fill: var(--flame-text); }
+  .er-svg .pill { fill: var(--canvas); }
+
+  .cover { display: grid; grid-template-columns: 330px 1fr; gap: 48px; align-items: center; height: 100%; }
+  .donut { position: relative; width: 330px; height: 330px; }
+  .donut svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .donut .mid { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .donut .mid strong { font-size: 76px; font-weight: 600; letter-spacing: -0.05em; line-height: 1; }
+  .donut .mid strong small { font-size: 34px; color: var(--ink-3); letter-spacing: -0.02em; }
+  .donut .mid span { font-size: 14px; color: var(--ink-3); margin-top: 8px; }
+  .legend { display: flex; gap: 18px; margin-top: 18px; font-size: 13px; color: var(--ink-3); justify-content: center; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .list20 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .c20 { border: 1px solid var(--line-2); border-radius: 10px; padding: 10px 11px 11px; background: var(--surface-1); }
+  .c20 .n { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); display: flex; justify-content: space-between; }
+  .c20 b { display: block; font-size: 14px; font-weight: 600; margin-top: 4px; letter-spacing: -0.01em; }
+  .c20 .tool { font-family: var(--mono); font-size: 11px; color: var(--flame-text); margin-top: 3px; display: block; }
+  .c20.part .tool { color: var(--amber); }
+  .c20.no { background: transparent; border-style: dashed; }
+  .c20.no b, .c20.no .tool { color: var(--ink-3); }
+
+  .timeline { margin-top: 6px; }
+  .tl-bar { display: flex; height: 46px; border-radius: 10px; overflow: hidden; gap: 3px; }
+  .tl-bar div { display: flex; align-items: center; padding: 0 12px; font-size: 13px; font-weight: 600; color: #1a0a02; white-space: nowrap; overflow: hidden; }
+  .tl-ticks { position: relative; height: 22px; margin-top: 6px; font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+  .tl-ticks span { position: absolute; transform: translateX(-50%); }
+  .tl-ticks span:first-child { transform: none; }
+  .tl-ticks span:last-child { transform: translateX(-100%); }
+  .demo.tight .moment { padding: 11px 0; grid-template-columns: 70px 300px 1fr 170px; }
+  .demo.tight .moment h3 { font-size: 19px; }
+  .demo.tight .moment p { font-size: 14.5px; }
+  .sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 8px; vertical-align: 1px; }
+
+  .pipe { position: relative; display: grid; grid-template-columns: 110px repeat(6, 1fr) 150px; gap: 10px; align-items: stretch; }
+  .pipe::before { content: ""; position: absolute; left: 40px; right: 40px; top: 50%; height: 2px; background: var(--flame); opacity: 0.55; }
+  .gate { position: relative; background: var(--surface-1); border: 1px solid var(--line-2); border-radius: 12px; padding: 16px 14px; z-index: 1; min-height: 190px; }
+  .gate .code { font-family: var(--mono); font-size: 12px; color: var(--red); background: rgb(242 85 90 / 0.12); border-radius: 5px; padding: 1px 6px; display: inline-block; }
+  .gate .code.ok { color: var(--green); background: rgb(62 207 142 / 0.13); }
+  .gate .code.hd { color: var(--ink-3); background: var(--surface-3); }
+  .gate b { display: block; font-size: 17px; font-weight: 600; margin: 14px 0 6px; }
+  .gate p { font-size: 13px; line-height: 1.45; color: var(--ink-3); }
+  .gate.end { border-color: rgb(62 207 142 / 0.45); }
+  .gate.start { display: grid; place-content: center; text-align: center; background: var(--surface-2); }
+  .gate.start b { margin: 4px 0 0; }
+  .pipe-note { margin-top: 18px; font-size: 13.5px; color: var(--ink-3); }
+  .pipe-note b { color: var(--ink-2); font-weight: 500; }
+  .nums4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line-2); border: 1px solid var(--line-2); border-radius: 14px; overflow: hidden; margin-top: 28px; }
+  .nums4 div { background: var(--surface-1); padding: 18px 20px; }
+  .nums4 strong { display: block; font-size: 44px; font-weight: 600; letter-spacing: -0.04em; line-height: 1; }
+  .nums4 strong small { font-size: 22px; color: var(--ink-3); }
+  .nums4 span { display: block; font-size: 13px; color: var(--ink-3); margin-top: 7px; }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<main class="viewport">
+<div class="stage" id="stage">
+
+  <!-- 1. Title -->
+  <section class="slide" aria-label="Slide 1: Title">
+    <div class="title-grid">
+      <div>
+        <div class="kicker">CS1237 · Full Stack Application Development · <b>Semester project</b></div>
+        <h1>Task<em>Flow.</em></h1>
+        <p class="lead">A live task board for student teams. Everyone sees the same board, the moment it changes, and knows what is stuck and when the project will be done.</p>
+        <div class="team">
+          <div class="member"><span>Vaibhav Sharma</span><span>2024BTech125</span></div>
+          <div class="member"><span>Adhya Mittal</span><span>2024BTech015</span></div>
+          <div class="member"><span>Vaibhav Sharma</span><span>2024BTech084</span></div>
+        </div>
+      </div>
+      <div class="mini-board" aria-hidden="true">
+        <div class="mini-col">
+          <h4><span class="dot" style="background:var(--ink-3)"></span>To do</h4>
+          <div class="card"><small>TF-14</small>Write the sponsor outline</div>
+          <div class="card"><small>TF-12</small>Fix Safari drag jitter<br><span class="tag amber">blocked by TF-11</span></div>
+        </div>
+        <div class="mini-col">
+          <h4><span class="dot" style="background:var(--amber)"></span>In progress</h4>
+          <div class="card hot"><small>TF-11</small>Ship billing checkout<br><span class="tag">6d · past 85%</span></div>
+        </div>
+        <div class="mini-col">
+          <h4><span class="dot" style="background:var(--green)"></span>Done</h4>
+          <div class="card"><small>TF-9</small>Confirm the venue<br><span class="tag green">fixes TF-9 · a1c4e2f</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="foot"><span>TaskFlow</span><span>01 / 09</span></div>
+  </section>
+
+  <!-- 2. Problem and users -->
+  <section class="slide" aria-label="Slide 2: Problem and users">
+    <div class="kicker">01 · <b>Problem and users</b></div>
+    <h2>Team projects fail in the <em>gaps</em>, not the code.</h2>
+    <div class="body split">
+      <ul class="quote-list">
+        <li>Work lives in WhatsApp chats and shared sheets. Nobody sees the same picture.</li>
+        <li>One person ends up carrying the load, and it only comes out at the deadline.</li>
+        <li>Tasks wait on other tasks, and nobody notices until it is too late.</li>
+        <li>"When will it be done?" gets a guess, not an answer.</li>
+      </ul>
+      <div class="users">
+        <div><strong>Owner</strong><span>Creates the board, invites the team, sets rules, shares progress with a mentor.</span></div>
+        <div><strong>Editor</strong><span>Adds, moves and finishes tasks. Comments, attaches files, links blockers.</span></div>
+        <div><strong>Viewer</strong><span>Follows along read-only. The server rejects every write with 403.</span></div>
+        <div><strong>Admin</strong><span>Platform role. Sees users, sign-up charts and the background job queue.</span></div>
+      </div>
+    </div>
+    <div class="foot"><span>Problem and users</span><span>02 / 09</span></div>
+  </section>
+
+  <!-- 3. How a team uses it -->
+  <section class="slide" aria-label="Slide 3: How a team uses TaskFlow">
+    <div class="kicker">02 · <b>One week of a team using TaskFlow</b></div>
+    <h2>Every feature has a <em>place</em> in the week.</h2>
+    <div class="body">
+      <div class="loop">
+        <div class="stop up"><div class="bubble"><div class="when">Day 1</div><h3>Set up and share</h3><div class="chips"><span class="chip">Board</span><span class="chip">Invite code</span><span class="chip f">Live QR</span></div></div><div class="node">01</div></div><div class="stop down"><div class="bubble"><div class="when">Every day</div><h3>Capture work</h3><div class="chips"><span class="chip f">Ctrl+K</span><span class="chip f">Voice</span><span class="chip">Quick add</span></div></div><div class="node">02</div></div><div class="stop up"><div class="bubble"><div class="when">Planning</div><h3>Order the work</h3><div class="chips"><span class="chip f">Blockers</span><span class="chip">Loop check</span><span class="chip">Critical path</span></div></div><div class="node">03</div></div><div class="stop down"><div class="bubble"><div class="when">All week</div><h3>Let it run itself</h3><div class="chips"><span class="chip f">Rules</span><span class="chip f">GitHub commits</span><span class="chip">Reminders</span></div></div><div class="node">04</div></div><div class="stop up"><div class="bubble"><div class="when">Each morning</div><h3>Two-minute standup</h3><div class="chips"><span class="chip f">Live standup</span><span class="chip f">AI summary</span></div></div><div class="node">05</div></div><div class="stop down"><div class="bubble"><div class="when">Friday</div><h3>See what is stuck</h3><div class="chips"><span class="chip f">Flow</span><span class="chip f">Forecast</span><span class="chip f">Team load</span></div></div><div class="node last">06</div></div>
+        <span class="again">&#8635; next week</span>
+      </div>
+    </div>
+    <div class="foot"><span>How it is used</span><span>03 / 09</span></div>
+  </section>
+
+  <!-- 4. Architecture -->
+  <section class="slide" aria-label="Slide 4: Architecture">
+    <div class="kicker">03 · <b>Architecture</b></div>
+    <h2>One API, one live channel, <em>many</em> helpers.</h2>
+    <div class="body">
+      <svg class="arch" viewBox="0 0 1120 440" role="img" aria-label="Architecture: React client on Vercel talks to an Express API and Socket.IO on Render, which uses MongoDB Atlas, Redis, a job queue, Cloudinary, Gemini, an email API, and receives GitHub webhooks.">
+        <!-- Client -->
+        <rect class="box" x="0" y="150" width="230" height="120" rx="14"/>
+        <text x="20" y="188" font-size="20" font-weight="600">React SPA</text>
+        <text class="sub" x="20" y="212">Vite · Router · Zustand</text>
+        <text class="sub" x="20" y="232">TanStack Query · PWA</text>
+        <text class="sub" x="20" y="252">Vercel</text>
+        <!-- API -->
+        <rect class="core" x="370" y="110" width="300" height="200" rx="16"/>
+        <text x="392" y="150" font-size="22" font-weight="600">Express API</text>
+        <text class="sub" x="392" y="176">Node.js · Render</text>
+        <text class="sub" x="392" y="206">routes → controllers → services</text>
+        <text class="sub" x="392" y="228">zod validation · JWT cookie · RBAC</text>
+        <text class="sub" x="392" y="250">Helmet · CORS · rate limits</text>
+        <text class="sub" x="392" y="272">event bus → rules, flow ledger</text>
+        <text class="sub" x="392" y="294">Socket.IO rooms · node-cron</text>
+        <!-- edges client-api -->
+        <path class="edge" d="M230 195 H370"/>
+        <text class="lbl" x="256" y="186">REST /api</text>
+        <path class="edge live" d="M230 235 H370"/>
+        <text class="lbl" x="256" y="256">Socket.IO</text>
+        <!-- Right services -->
+        <g>
+          <rect class="box" x="820" y="0" width="300" height="62" rx="12"/>
+          <text x="840" y="27" font-size="17" font-weight="600">MongoDB Atlas</text>
+          <text class="sub" x="840" y="48">10 collections · Mongoose</text>
+          <rect class="box" x="820" y="76" width="300" height="62" rx="12"/>
+          <text x="840" y="103" font-size="17" font-weight="600">Redis</text>
+          <text class="sub" x="840" y="124">cache HIT/MISS · limits · queue</text>
+          <rect class="box" x="820" y="152" width="300" height="62" rx="12"/>
+          <text x="840" y="179" font-size="17" font-weight="600">BullMQ workers</text>
+          <text class="sub" x="840" y="200">mail · digest · ai · export · retries</text>
+          <rect class="box" x="820" y="228" width="145" height="62" rx="12"/>
+          <text x="836" y="255" font-size="16" font-weight="600">Cloudinary</text>
+          <text class="sub" x="836" y="276">files</text>
+          <rect class="box" x="975" y="228" width="145" height="62" rx="12"/>
+          <text x="991" y="255" font-size="16" font-weight="600">Gemini</text>
+          <text class="sub" x="991" y="276">AI, JSON schema</text>
+          <rect class="box" x="820" y="304" width="300" height="62" rx="12"/>
+          <text x="840" y="331" font-size="17" font-weight="600">Email API</text>
+          <text class="sub" x="840" y="352">2FA codes · resets · reminders</text>
+          <rect class="box" x="820" y="378" width="300" height="62" rx="12"/>
+          <text x="840" y="405" font-size="17" font-weight="600">GitHub webhooks</text>
+          <text class="sub" x="840" y="426">signed push events (HMAC)</text>
+        </g>
+        <path class="edge" d="M670 170 C740 170 750 31 820 31"/>
+        <path class="edge" d="M670 190 C745 190 750 107 820 107"/>
+        <path class="edge" d="M670 210 C745 210 760 183 820 183"/>
+        <path class="edge" d="M670 230 C750 230 760 259 820 259"/>
+        <path class="edge" d="M670 250 C760 250 770 335 820 335"/>
+        <path class="edge live" d="M820 409 C740 409 720 290 670 290"/>
+        <!-- phone -->
+        <rect class="box" x="0" y="330" width="230" height="80" rx="14"/>
+        <text x="20" y="364" font-size="17" font-weight="600">Phone via QR</text>
+        <text class="sub" x="20" y="388">public read-only link</text>
+        <path class="edge" d="M230 370 C300 370 310 300 370 300"/>
+      </svg>
+    </div>
+    <div class="foot"><span>Architecture</span><span>04 / 09</span></div>
+  </section>
+
+  <!-- 5. Database -->
+  <section class="slide" aria-label="Slide 5: Database design">
+    <div class="kicker">04 · <b>Database design</b> · MongoDB Atlas, 10 collections</div>
+    <h2>Embed what is small. <em>Reference</em> what grows.</h2>
+    <div class="body">
+      <svg class="er-svg" viewBox="0 0 1120 430" role="img" aria-label="Relationship diagram: User links to Board through members; Board has many Rules, Activities and Tasks; Task has many Comments, Notifications and Transitions and can be blocked by other Tasks; User has many OtpChallenges and ResetTokens.">
+        <path class="rel" d="M210 216.0 C265.0 216.0 265.0 216.0 320 216.0"/><rect class="pill" x="216" y="207" width="98" height="18" rx="9"/><text class="card" x="265" y="220" text-anchor="middle">N ↔ N members</text><path class="rel" d="M110.0 168 C110.0 128.0 110.0 128.0 110.0 88"/><rect class="pill" x="88" y="119" width="45" height="18" rx="9"/><text class="card" x="110" y="132" text-anchor="middle">1 → N</text><path class="rel" d="M110.0 264 C110.0 304.0 110.0 304.0 110.0 344"/><rect class="pill" x="88" y="295" width="45" height="18" rx="9"/><text class="card" x="110" y="308" text-anchor="middle">1 → N</text><path class="rel" d="M425.0 160 C425.0 124.0 425.0 124.0 425.0 88"/><rect class="pill" x="402" y="115" width="45" height="18" rx="9"/><text class="card" x="425" y="128" text-anchor="middle">1 → N</text><path class="rel" d="M425.0 272 C425.0 308.0 425.0 308.0 425.0 344"/><rect class="pill" x="402" y="299" width="45" height="18" rx="9"/><text class="card" x="425" y="312" text-anchor="middle">1 → N</text><path class="rel k" d="M530 216.0 C585.0 216.0 585.0 216.0 640 216.0"/><rect class="pill" x="562" y="207" width="45" height="18" rx="9"/><text class="card" x="585" y="220" text-anchor="middle">1 → N</text><path class="rel" d="M745.0 160 C745.0 124.0 745.0 124.0 745.0 88"/><rect class="pill" x="722" y="115" width="45" height="18" rx="9"/><text class="card" x="745" y="128" text-anchor="middle">1 → N</text><path class="rel" d="M745.0 272 C745.0 308.0 745.0 308.0 745.0 344"/><rect class="pill" x="722" y="299" width="45" height="18" rx="9"/><text class="card" x="745" y="312" text-anchor="middle">1 → N</text><path class="rel k" d="M850 216.0 C900.0 216.0 900.0 216.0 950 216.0"/><rect class="pill" x="878" y="207" width="45" height="18" rx="9"/><text class="card" x="900" y="220" text-anchor="middle">1 → N</text><path class="rel k" d="M810 160 C810 126 884 126 856 178"/><text class="card" x="860" y="138">blockedBy</text><rect class="bx" x="10" y="10" width="200" height="78" rx="12"/><text class="t" x="26" y="38">OtpChallenge</text><text class="f" x="26" y="60">codeHash · attempts</text><text class="f" x="26" y="78">TTL 10 min</text><rect class="bx" x="10" y="168" width="200" height="96" rx="12"/><text class="t" x="26" y="196">User</text><text class="f" x="26" y="218">email · passwordHash</text><text class="f" x="26" y="236">role · twoFactorEnabled</text><rect class="bx" x="10" y="344" width="200" height="78" rx="12"/><text class="t" x="26" y="372">ResetToken</text><text class="f" x="26" y="394">tokenHash (SHA-256)</text><text class="f" x="26" y="412">30 min · single use</text><rect class="bx" x="320" y="10" width="210" height="78" rx="12"/><text class="t" x="336" y="38">Rule</text><text class="f" x="336" y="60">trigger · actions[ ]</text><text class="f" x="336" y="78">enabled · runCount</text><rect class="bx k" x="320" y="160" width="210" height="112" rx="12"/><text class="t" x="336" y="188">Board</text><text class="f" x="336" y="210">key · inviteCode</text><text class="f" x="336" y="228">members[ ] embedded</text><text class="f" x="336" y="246">columns[ ] embedded</text><rect class="bx" x="320" y="344" width="210" height="78" rx="12"/><text class="t" x="336" y="372">Activity</text><text class="f" x="336" y="394">actor · verb · meta</text><text class="f" x="336" y="412">feed, newest first</text><rect class="bx" x="640" y="10" width="210" height="78" rx="12"/><text class="t" x="656" y="38">Comment</text><text class="f" x="656" y="60">author → User</text><text class="f" x="656" y="78">body · mentions</text><rect class="bx k" x="640" y="160" width="210" height="112" rx="12"/><text class="t" x="656" y="188">Task</text><text class="f" x="656" y="210">number · column · order</text><text class="f" x="656" y="228">assignees → User</text><text class="f" x="656" y="246">blockedBy → Task</text><rect class="bx" x="640" y="344" width="210" height="78" rx="12"/><text class="t" x="656" y="372">Notification</text><text class="f" x="656" y="394">user → User</text><text class="f" x="656" y="412">type · read</text><rect class="bx k" x="950" y="168" width="170" height="96" rx="12"/><text class="t" x="966" y="196">Transition</text><text class="f" x="966" y="218">fromCol → toCol</text><text class="f" x="966" y="236">at · actor</text>
+      </svg>
+    </div>
+    <div class="foot"><span>Database design</span><span>05 / 09</span></div>
+  </section>
+
+  <!-- 6. Advanced features -->
+  <section class="slide" aria-label="Slide 6: Advanced features">
+    <div class="kicker">05 · <b>Advanced features</b> · the brief asks for two</div>
+    <h2>17 of the course's 20, each with a <em>job.</em></h2>
+    <div class="body">
+      <div class="cover">
+        <div>
+          <div class="donut">
+            <svg viewBox="0 0 330 330" aria-hidden="true"><circle cx="165" cy="165" r="120" fill="none" stroke="var(--flame)" stroke-width="30" stroke-dasharray="33.70 753.98" stroke-dashoffset="0.00"/><circle cx="165" cy="165" r="120" fill="none" stroke="var(--flame)" stroke-width="30" stroke-dasharray="33.70 753.98" stroke-dashoffset="-37.70"/><circle cx="165" cy="165" r="120" fill="none" stroke="var(--flame)" stroke-width="30" stroke-dasharray="33.70 753.98" stroke-dashoffset="-75.40"/><circle cx="165" cy="165" r="120" fill="none" stroke="var(--flame)" stroke-width="30" stroke-dasharray="33.70 753.98" stroke-dashoffset="-113.10"/><circle cx="165" cy="165" r="120" fill="none" stroke="var(--flame)" stroke-width="30" stroke-dasharray="33.70 753.98" stroke-dashoffset="-150.80"/><circle cx="165" cy="165" r="120" fill="none" stroke="var(--flame)" stroke-width="30" stroke-dasharray="33.70 753.98" stroke-dashoffset="-188.50"/><circle cx="165" cy="165" r="120" fill="none" stroke="var(--surface-3)" stroke-width="30" stroke-dasharray="33.70 753.98" stroke-dashoffset="-226.19"/><circle cx="165" cy="165" r="120" fill="none" stroke="var(--flame)" stroke-width="30" stroke-dasharray="33.70 753.98" stroke-dashoffset="-263.89"/><circle cx="165" cy="165" r="120" fill="none" stroke="var(--flame)" stroke-width="30" stroke-dasharray="33.70 753.98" stroke-dashoffset="-301.59"/><circle cx="165" cy="165" r="120" fill="none" stroke="var(--flame)" stroke-width="30" stroke-dasharray="33.70 753.98" stroke-dashoffset="-339.29"/><circle cx="165" cy="165" r="120" fill="none" stroke="var(--flame)" stroke-width="30" stroke-dasharray="33.70 753.98" stroke-dashoffset="-376.99"/><circle cx="165" cy="165" r="120" fill="none" stroke="var(--flame)" stroke-width="30" stroke-dasharray="33.70 753.98" stroke-dashoffset="-414.69"/><circle cx="165" cy="165" r="120" fill="none" stroke="var(--flame)" stroke-width="30" stroke-dasharray="33.70 753.98" stroke-dashoffset="-452.39"/><circle cx="165" cy="165" r="120" fill="none" stroke="var(--flame)" stroke-width="30" stroke-dasharray="33.70 753.98" stroke-dashoffset="-490.09"/><circle cx="165" cy="165" r="120" fill="none" stroke="var(--amber)" stroke-width="30" stroke-dasharray="33.70 753.98" stroke-dashoffset="-527.79"/><circle cx="165" cy="165" r="120" fill="none" stroke="var(--surface-3)" stroke-width="30" stroke-dasharray="33.70 753.98" stroke-dashoffset="-565.49"/><circle cx="165" cy="165" r="120" fill="none" stroke="var(--surface-3)" stroke-width="30" stroke-dasharray="33.70 753.98" stroke-dashoffset="-603.19"/><circle cx="165" cy="165" r="120" fill="none" stroke="var(--flame)" stroke-width="30" stroke-dasharray="33.70 753.98" stroke-dashoffset="-640.88"/><circle cx="165" cy="165" r="120" fill="none" stroke="var(--flame)" stroke-width="30" stroke-dasharray="33.70 753.98" stroke-dashoffset="-678.58"/><circle cx="165" cy="165" r="120" fill="none" stroke="var(--flame)" stroke-width="30" stroke-dasharray="33.70 753.98" stroke-dashoffset="-716.28"/></svg>
+            <div class="mid"><strong>17<small>/20</small></strong><span>course features used</span></div>
+          </div>
+          <div class="legend"><span><i style="background:var(--flame)"></i>used</span><span><i style="background:var(--amber)"></i>partial</span><span><i style="background:var(--surface-3)"></i>not used</span></div>
+        </div>
+        <div class="list20"><div class="c20"><span class="n"><span>01</span><span>✓</span></span><b>Caching</b><span class="tool">Redis</span></div><div class="c20"><span class="n"><span>02</span><span>✓</span></span><b>Rate limiting</b><span class="tool">429 limits</span></div><div class="c20"><span class="n"><span>03</span><span>✓</span></span><b>Real-time</b><span class="tool">Socket.IO</span></div><div class="c20"><span class="n"><span>04</span><span>✓</span></span><b>Background jobs</b><span class="tool">BullMQ</span></div><div class="c20"><span class="n"><span>05</span><span>✓</span></span><b>Scheduled tasks</b><span class="tool">node-cron</span></div><div class="c20"><span class="n"><span>06</span><span>✓</span></span><b>File uploads</b><span class="tool">Cloudinary</span></div><div class="c20 no"><span class="n"><span>07</span><span>—</span></span><b>Payment gateway</b><span class="tool">not used</span></div><div class="c20"><span class="n"><span>08</span><span>✓</span></span><b>OAuth or 2FA</b><span class="tool">email OTP</span></div><div class="c20"><span class="n"><span>09</span><span>✓</span></span><b>Email</b><span class="tool">HTTP email API</span></div><div class="c20"><span class="n"><span>10</span><span>✓</span></span><b>Advanced search</b><span class="tool">$text, ranked</span></div><div class="c20"><span class="n"><span>11</span><span>✓</span></span><b>Containerisation</b><span class="tool">Docker</span></div><div class="c20"><span class="n"><span>12</span><span>✓</span></span><b>CI/CD</b><span class="tool">GitHub Actions</span></div><div class="c20"><span class="n"><span>13</span><span>✓</span></span><b>Automated testing</b><span class="tool">Jest, 260+</span></div><div class="c20"><span class="n"><span>14</span><span>✓</span></span><b>API documentation</b><span class="tool">OpenAPI</span></div><div class="c20 part"><span class="n"><span>15</span><span>½</span></span><b>Logging</b><span class="tool">pino · partial</span></div><div class="c20 no"><span class="n"><span>16</span><span>—</span></span><b>GraphQL</b><span class="tool">not used</span></div><div class="c20 no"><span class="n"><span>17</span><span>—</span></span><b>TypeScript</b><span class="tool">not used</span></div><div class="c20"><span class="n"><span>18</span><span>✓</span></span><b>AI integration</b><span class="tool">Gemini</span></div><div class="c20"><span class="n"><span>19</span><span>✓</span></span><b>PWA</b><span class="tool">Workbox</span></div><div class="c20"><span class="n"><span>20</span><span>✓</span></span><b>Data visualisation</b><span class="tool">Recharts</span></div></div>
+      </div>
+    </div>
+    <div class="foot"><span>Advanced features</span><span>06 / 09</span></div>
+  </section>
+
+  <!-- 7. Live demo -->
+  <section class="slide" aria-label="Slide 7: Live demo">
+    <div class="kicker">06 · <b>Live demo</b> · on the deployed site, two browsers and a phone</div>
+    <h2>Six moments, <em>ten</em> minutes.</h2>
+    <div class="body">
+      <div class="timeline"><div class="tl-bar" aria-hidden="true"><div style="flex:2;background:#ff6a2b">QR + live</div><div style="flex:2;background:#ff8f5c">Voice + rule</div><div style="flex:1.5;background:#f5b83d">GitHub</div><div style="flex:1.5;background:#3ecf8e">Team</div><div style="flex:2;background:#7aa2ff">Standup</div><div style="flex:1;background:#c2c7ca">Proof</div></div><div class="tl-ticks" aria-hidden="true"><span style="left:0%">0:00</span><span style="left:10%">1:00</span><span style="left:20%">2:00</span><span style="left:30%">3:00</span><span style="left:40%">4:00</span><span style="left:50%">5:00</span><span style="left:60%">6:00</span><span style="left:70%">7:00</span><span style="left:80%">8:00</span><span style="left:90%">9:00</span><span style="left:100%">10:00</span></div></div>
+      <div class="demo tight"><div class="moment"><span class="t">0:00</span><h3><span class="sw" style="background:#ff6a2b"></span>Scan the QR</h3><p>The class scans the code. Drag a card: it moves in both browsers and on their phones.</p><span class="proof">Socket.IO · share link</span></div><div class="moment"><span class="t">2:00</span><h3><span class="sw" style="background:#ff8f5c"></span>Say a task, watch a rule</h3><p>Speak a task into Ctrl+K. Move it to Review: the rule assigns a reviewer in the other browser.</p><span class="proof">voice · rules</span></div><div class="moment"><span class="t">4:00</span><h3><span class="sw" style="background:#f5b83d"></span>Push a commit</h3><p>Commit "fixes TF-12" on GitHub. The card slides to Done a few seconds later.</p><span class="proof">signed webhook</span></div><div class="moment"><span class="t">5:30</span><h3><span class="sw" style="background:#3ecf8e"></span>Rebalance the team</h3><p>The Team tab flags an overloaded member. Drag a card across. Try a blocker loop: refused.</p><span class="proof">workload · 409</span></div><div class="moment"><span class="t">7:00</span><h3><span class="sw" style="background:#7aa2ff"></span>Run the standup</h3><p>Every screen follows the presenter, 60 seconds each; the AI digest closes it.</p><span class="proof">sockets · Gemini</span></div><div class="moment"><span class="t">9:00</span><h3><span class="sw" style="background:#c2c7ca"></span>Prove it</h3><p>Six wrong logins give 429. Run the 260+ tests.</p><span class="proof">rate limit · Jest</span></div></div>
+    </div>
+    <div class="foot"><span>Live demo</span><span>07 / 09</span></div>
+  </section>
+
+  <!-- 8. Security and quality -->
+  <section class="slide" aria-label="Slide 8: Security and quality">
+    <div class="kicker">07 · <b>Security and code quality</b></div>
+    <h2>Every request passes <em>six</em> checks.</h2>
+    <div class="body">
+      <div class="pipe">
+        <div class="gate start"><span class="code hd">in</span><b>Request</b></div>
+        <div class="gate"><span class="code hd">headers</span><b>Helmet</b><p>Secure HTTP headers on every reply</p></div><div class="gate"><span class="code ">403</span><b>Origin check</b><p>Other websites cannot use your login</p></div><div class="gate"><span class="code ">429</span><b>Rate limit</b><p>Too many logins, codes or uploads</p></div><div class="gate"><span class="code ">401</span><b>Session</b><p>JWT in an httpOnly cookie</p></div><div class="gate"><span class="code ">403</span><b>Board role</b><p>Viewers cannot write; owners only for settings</p></div><div class="gate"><span class="code ">400</span><b>zod</b><p>Every body, query and id validated</p></div>
+        <div class="gate end"><span class="code ok">200</span><b>Controller</b><p>Then the event bus, history and live update</p></div>
+      </div>
+      <p class="pipe-note"><b>Also:</b> 2FA sets no cookie until the code is right · GitHub webhooks checked with HMAC in constant time · share links show initials only · secrets only in env vars.</p>
+      <div class="nums4">
+        <div><strong>260+</strong><span>automated API tests, all passing</span></div>
+        <div><strong>10</strong><span>MongoDB collections with validation</span></div>
+        <div><strong>17<small>/20</small></strong><span>course features used</span></div>
+        <div><strong>0</strong><span>prefilled demo records</span></div>
+      </div>
+    </div>
+    <div class="foot"><span>Security and quality</span><span>08 / 09</span></div>
+  </section>
+
+  <!-- 9. Challenges and learnings -->
+  <section class="slide" aria-label="Slide 9: Challenges, learnings and questions">
+    <div class="kicker">08 · <b>Challenges and learnings</b></div>
+    <h2>What was hard, and what we <em>learned.</em></h2>
+    <div class="body">
+      <div class="lessons">
+        <div class="lesson"><h3>Email went silent in production</h3><p>The free host blocks SMTP ports. <b>We moved mail to an HTTP email API</b> through the job queue.</p></div>
+        <div class="lesson"><h3>Replay could only guess</h3><p>Tasks stored created and done times only. <b>An append-only move ledger</b> made replay and charts exact.</p></div>
+        <div class="lesson"><h3>No fake data</h3><p>Forecasts need real history. <b>We show an honest progress meter</b> until 10 tasks finish across 5 days.</p></div>
+        <div class="lesson"><h3>Twelve features, one story</h3><p>Rules, GitHub and charts all react to moves. <b>One event bus</b> keeps them in step, with a loop guard.</p></div>
+        <div class="lesson"><h3>Signatures need raw bytes</h3><p>The JSON parser changed the body. <b>The webhook route reads raw bytes</b> before parsing.</p></div>
+        <div class="lesson"><h3>Next</h3><p>Google sign-in, a calendar feed, and auto-scheduling tasks around deadlines.</p></div>
+      </div>
+      <div class="thanks"><h3>Thank you. <em>Questions?</em></h3><span>Vaibhav Sharma · Adhya Mittal · Vaibhav Sharma</span></div>
+    </div>
+    <div class="foot"><span>Challenges and learnings</span><span>09 / 09</span></div>
+  </section>
+
+</div>
+</main>
+
+<nav class="controls" aria-label="Slide controls">
+  <button type="button" id="prev" aria-label="Previous slide">&larr;</button>
+  <span class="count" id="count" aria-live="polite">1 / 9</span>
+  <button type="button" id="next" aria-label="Next slide">&rarr;</button>
+</nav>
+
+<script>
+  (function () {
+    var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+    var stage = document.getElementById('stage');
+    var count = document.getElementById('count');
+    var progress = document.getElementById('progress');
+    var i = 0;
+
+    function fit() {
+      var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+      stage.style.transform = 'translate(-50%, -50%) scale(' + s + ')';
+    }
+    function show(n) {
+      i = Math.max(0, Math.min(slides.length - 1, n));
+      slides.forEach(function (el, k) {
+        el.classList.toggle('active', k === i);
+        el.setAttribute('aria-hidden', k === i ? 'false' : 'true');
+      });
+      count.textContent = (i + 1) + ' / ' + slides.length;
+      progress.style.width = ((i + 1) / slides.length * 100) + '%';
+      if (location.hash !== '#' + (i + 1)) history.replaceState(null, '', '#' + (i + 1));
+    }
+
+    document.getElementById('prev').addEventListener('click', function () { show(i - 1); });
+    document.getElementById('next').addEventListener('click', function () { show(i + 1); });
+    document.addEventListener('keydown', function (e) {
+      if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
+      if (['ArrowRight', 'PageDown', ' ', 'Enter'].indexOf(e.key) > -1) { e.preventDefault(); show(i + 1); }
+      else if (['ArrowLeft', 'PageUp', 'Backspace'].indexOf(e.key) > -1) { e.preventDefault(); show(i - 1); }
+      else if (e.key === 'Home') show(0);
+      else if (e.key === 'End') show(slides.length - 1);
+    });
+    var x0 = null;
+    document.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    document.addEventListener('touchend', function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0;
+      if (Math.abs(dx) > 40) show(i + (dx < 0 ? 1 : -1));
+      x0 = null;
+    });
+    window.addEventListener('resize', fit);
+    fit();
+    show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+  })();
+</script>
+</body>
+</html>

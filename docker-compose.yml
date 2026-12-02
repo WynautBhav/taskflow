@@ -1,0 +1,57 @@
+# Whole stack on one command:  docker compose up --build
+# Web http://localhost:8080 · API docs http://localhost:8080/api/docs/ · health http://localhost:8080/api/health
+# Optional settings (admin account, email, AI key) are read from a .env file next to this one; see server/.env.example.
+services:
+  mongo:
+    image: mongo:7
+    volumes: [mongo-data:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    # noeviction: the job queue must never lose a job to memory pressure.
+    command: ["redis-server", "--maxmemory-policy", "noeviction"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: { context: ., dockerfile: server/Dockerfile }
+    depends_on:
+      mongo: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    environment:
+      NODE_ENV: production
+      PORT: "5050"
+      MONGO_URI: mongodb://mongo:27017/taskflow
+      REDIS_URL: redis://redis:6379
+      # Local only. Set JWT_SECRET in .env for anything that is not a laptop demo.
+      JWT_SECRET: ${JWT_SECRET:-local-compose-secret-change-me}
+      CLIENT_ORIGIN: ${CLIENT_ORIGIN:-http://localhost:8080}
+      TRUST_PROXY: "1" # nginx in front
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-}
+      EMAIL_API_KEY: ${EMAIL_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+    ports: ["5050:5050"]
+    restart: unless-stopped
+
+  web:
+    build: { context: ., dockerfile: client/Dockerfile }
+    depends_on:
+      api: { condition: service_healthy }
+    ports: ["8080:8080"]
+    restart: unless-stopped
+
+volumes:
+  mongo-data:

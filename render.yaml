@@ -1,0 +1,47 @@
+# Render blueprint for the API. Secrets are marked sync: false and are typed into the Render dashboard, never committed.
+services:
+  - type: web
+    name: taskflow-api
+    runtime: node
+    rootDir: server
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: ENABLE_CRON
+        value: "true"
+      # Production uses Atlas; skip downloading the local-dev MongoDB binary during install.
+      - key: MONGOMS_DISABLE_POSTINSTALL
+        value: "1"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGO_URI
+        sync: false
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      # First admin account, created at start-up when missing (password is never rewritten).
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Mail goes over an HTTP API because Render's free tier blocks SMTP ports. EMAIL_PROVIDER is brevo or resend.
+      - key: EMAIL_PROVIDER
+        sync: false
+      - key: EMAIL_API_KEY
+        sync: false
+      # AI breakdown and standup. Without a key the AI buttons stay disabled.
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
