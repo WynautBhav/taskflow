@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://taskflow-api.onrender.com/api/:path*" },
+    { "source": "/api/:path*", "destination": "https://taskflow-api-4rvg.onrender.com/api/:path*" },
     { "source": "/((?!assets/|favicon\\.svg|sw\\.js|workbox-.*|manifest\\.webmanifest|pwa-.*|apple-touch-icon\\.png|icon\\.svg).*)", "destination": "/index.html" }
   ],
   "headers": [
